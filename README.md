@@ -2,119 +2,111 @@
 
 > **Deep Learning-based Log Anomaly Detection for Security Operations Centers**
 
-ระบบตรวจจับความผิดปกติใน System Log ด้วย Deep Learning สำหรับศูนย์ปฏิบัติการความปลอดภัยไซเบอร์ (SOC)
+ระบบตรวจจับและอธิบายความผิดปกติใน System Log ด้วย Deep Learning สำหรับศูนย์ปฏิบัติการความปลอดภัยไซเบอร์ (SOC) — โครงงานปลายภาค รายวิชา **CS461 Deep Learning**
 
-## Overview
+## Highlights & Final Results
 
-LogSentinel ใช้ Deep Learning ตรวจจับ session ที่ผิดปกติจาก system log โดยอัตโนมัติ:
-- **Binary Classification**: Normal / Anomaly ระดับ session
-- **Target**: F1-Score ≥ 80% บนชุดข้อมูล HDFS
-- **Prototype**: Streamlit web app สำหรับอัปโหลด log แล้วดูผลการทำนาย
+- **Primary Goal Achieved**: F1-Score **99.04%** on HDFS (`86,260` unseen test sessions, target ≥ 80%), missing only **1 of 2,526** anomalies with **48** false alarms.
+- **Label-Free Anomaly Detection**: Improved DeepLog (`<EOS>` + probability threshold $\tau$) reaches **92.78% F1** trained purely on normal sessions (up from 67.93% with vanilla Top-$k$).
+- **Cross-System Generalization & Concept Drift (BGL)**: On BlueGene/L chronological splits (`237,398` 20-line windows), Transformer achieves **98.07% Val F1** when stable (`3.0%` drift), while severe future firmware drift (`61.1%` unseen tokens) exposes the complementary trade-off between **Transformer** (Precision **96.27%**, 25 FP) and **DeepLog** (Recall **96.37%**, 109 FN).
+- **Interactive SOC Web Dashboard**: Streamlit prototype (`app/app.py`) combining **Hybrid 2-Tier Detection (Transformer + DeepLog)**, live raw `.log` / `.csv` parsing via read-only Drain3, and event-level explainability (`[CLS]` Attention Lift + DeepLog next-event surprise).
 
-## Models
+### HDFS Test Set Benchmark (86,260 sessions · 2,526 anomalies)
 
-| Model | Approach | Description |
-|-------|----------|-------------|
-| Isolation Forest | Baseline | Unsupervised anomaly detection on event count vectors |
-| Logistic Regression | Baseline | Supervised classification on event count vectors |
-| LSTM (DeepLog) | Deep Learning | Next-event prediction, top-k anomaly detection |
-| Transformer Encoder | Deep Learning | Self-attention on log sequences, attention-based explainability |
+| Model | Paradigm | F1 | Precision | Recall | PR-AUC | Missed (FN) | False Alarms (FP) | Explainability |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| **Transformer Encoder** (`th=0.728`) | Supervised | **99.04%** | **98.13%** | 99.96% | **99.97%** | 1 | **48** | Event-level (`[CLS]` Attention) |
+| **Supervised Session LSTM** (`th=0.950`) | Supervised | 98.71% | 97.64% | 99.80% | 99.96% | 5 | 61 | Black box |
+| **Logistic Regression** | Supervised | 98.02% | 96.12% | **100.00%** | 97.69% | **0** | 102 | Event-type coefficients |
+| **DeepLog** (`+EOS`, $\tau=1.88\times 10^{-4}$) | Normal-only | 92.78% | 95.94% | 89.83% | 98.42% | 257 | 96 | Event-level ($P < \tau$ & `<EOS>`) |
+| **Isolation Forest** | Unsupervised | 63.69% | 64.74% | 62.67% | 73.36% | 943 | 862 | Low |
+
+### BGL Cross-System Benchmark (Chronological 70/15/15 · 35,610 future test windows)
+
+| Model | Val F1 (3% drift) | Test F1 (61% drift) | Test Precision | Test Recall | Missed (FN) | False Alarms (FP) |
+|---|---:|---:|---:|---:|---:|---:|
+| **Transformer Encoder** | **98.07%** | **35.14%** | 96.27% | 21.49% | 2,360 | 25 |
+| **Logistic Regression** | — | 34.67% | **97.39%** | 21.09% | 2,372 | **17** |
+| **Supervised Session LSTM** | 79.71% | 22.74% | 12.86% | **98.20%** | **54** | 20,009 |
+| **DeepLog** (`use_eos=False`) | 75.08% | 21.84% | 12.32% | 96.37% | 109 | 20,621 |
+| **Isolation Forest** | — | 2.14% | 2.18% | 2.10% | 2,943 | 2,824 |
 
 ## Project Structure
 
-```
-LAD_CS461_427A/
-├── data/               # Datasets (HDFS, BGL) — not committed, see data/README.md
-├── notebooks/          # Jupyter Notebooks (EDA → Training → Comparison)
-├── src/                # Reusable Python source code (planned)
-│   ├── data/           #   Data loading & preprocessing
-│   ├── models/         #   Model definitions
-│   ├── training/       #   Training & evaluation logic
-│   └── utils/          #   Shared utilities
-├── checkpoints/        # Drain3 state & model weights — not committed
-├── results/            # Experiment results
-│   ├── figures/        #   Plots (EDA, confusion matrices, ...)
-│   └── metrics/        #   Metrics per model (JSON)
-├── app/                # Streamlit web application (planned — Week 7)
-├── tests/              # Unit tests
-└── docs/               # Documentation & project forms
+```text
+Final_Project/
+├── app/                      # Streamlit SOC Web Dashboard
+│   ├── app.py                #   Main dashboard (Hybrid 2-Tier, HDFS & BGL profiles)
+│   ├── components/visuals.py #   Thread-safe Matplotlib plots & escaped HTML log highlighter
+│   └── samples/              #   Unseen test .log samples for 1-click live demo
+├── src/                      # Reusable Python ML/NLP engine (decoupled from UI)
+│   ├── data/log_parser.py    #   Read-only Drain3 parser for raw .log & .csv
+│   └── models/
+│       ├── networks.py       #   SessionLSTM, TransformerClassifier, DeepLogLSTM
+│       ├── loaders.py        #   Unified checkpoint loader & session anomaly scorer
+│       └── explainer.py      #   Transformer [CLS] attention & DeepLog step-by-step surprise
+├── notebooks/                # End-to-end reproducible experiments (01_eda -> 06_comparison)
+├── tests/                    # Automated end-to-end backend + headless Streamlit AppTest
+├── results/                  # Verified JSON/CSV metrics & figures 01..17
+├── checkpoints/              # Trained weights (.pt) & Drain3 states (.bin) — git-ignored
+├── data/                     # HDFS_v1 & BGL datasets — git-ignored (see data/README.md)
+└── docs/                     # Final report (.md/.docx/.pdf), slides (.pptx/.pdf), scripts
 ```
 
-## Setup
+## Quick Start
 
+### 1. Environment Setup
 ```bash
-# Clone the repository
 git clone https://github.com/STARoM00N/LAD_CS461_427A.git
 cd LAD_CS461_427A
 
-# Create virtual environment
 python -m venv venv
-source venv/bin/activate      # Linux/Mac
+source venv/bin/activate      # Linux/macOS
 # venv\Scripts\Activate.ps1   # Windows PowerShell
 
-# Install dependencies
 pip install -r requirements.txt
 ```
 
-### Download datasets
-Datasets are not in git (too large). Follow the steps in [`data/README.md`](data/README.md) to download **HDFS_v1** from Zenodo and place it in `data/raw/HDFS/`.
-
-> ⚠️ Use the full `HDFS.log` (11.17M lines), **not** `HDFS_2k.log`. The 2k file is a random sample of lines, so sessions are incomplete.
-
-## Usage
-
-### Training (via notebooks)
-Open notebooks in order in Jupyter / VS Code. Each notebook reads the output of the previous one.
-
-| Notebook | Status |
-|----------|--------|
-| `01_eda.ipynb` | ✅ Done |
-| `02_log_parsing.ipynb` | ✅ Done — outputs `data/processed/HDFS/{train,val,test}.csv` and `checkpoints/drain3_hdfs.bin` |
-| `03_baseline_models.ipynb` | ✅ Done — outputs `results/metrics/*.json` |
-| `04_lstm_deeplog.ipynb` | ⏳ Week 4 |
-| `05_transformer.ipynb` | ⏳ Week 5 |
-| `06_comparison.ipynb` | ⏳ Week 6 |
-
-### Streamlit App (planned — Week 7)
+### 2. Launch the SOC Streamlit Dashboard
+Make sure trained checkpoints exist in `checkpoints/` (generated by notebooks `02`, `04`, `04b`, `05`, `06`), then run:
 ```bash
+# Run automated smoke tests (HDFS + BGL + headless UI)
+python3 tests/test_app_backend.py
+
+# Start the interactive web dashboard
 streamlit run app/app.py
 ```
 
-## Git Workflow
+### 3. Reproduce Training Notebooks
+Run in order from `notebooks/` (see [`notebooks/README.md`](notebooks/README.md) for full details):
 
-Don't commit directly to `main`. Create a branch for each piece of work, then open a Pull Request:
+| Notebook | Status | Key Output |
+|---|---|---|
+| `01_eda.ipynb` | ✅ Done | Dataset statistics & figures `01`–`04` |
+| `02_log_parsing.ipynb` | ✅ Done | 45 HDFS templates (`100%` Loghub match), `data/processed/HDFS/*.csv`, `drain3_hdfs.bin` |
+| `03_baseline_models.ipynb` | ✅ Done | Logistic Regression (`98.02%`) & Isolation Forest (`63.69%`) |
+| `04_lstm_deeplog.ipynb` | ✅ Done | Supervised Session LSTM (`98.71%` F1, `99.80%` Recall) |
+| `04b_deeplog_next_event.ipynb` | ✅ Done | Pure DeepLog ablation + `<EOS>` + prob. threshold (`92.78%` F1) |
+| `05_transformer.ipynb` | ✅ Done | Transformer Encoder (`99.04%` F1) + `[CLS]` attention explainability (`09`–`13`) |
+| `06_comparison.ipynb` | ✅ Done | Part A: HDFS comparison (`14`–`15`) · Part B: BGL cross-system & concept drift (`16`–`17`) |
 
-```bash
-git checkout main && git pull origin main
-git checkout -b <type>/<short-name>      # e.g. feat/lstm-deeplog, fix/log-parsing
-# ... work, then:
-git add <files>
-git commit -m "Short description"
-git push -u origin <type>/<short-name>
-# open a Pull Request on GitHub → review → merge
-```
-
-## Datasets
-
-| Dataset | Lines | Sessions | Anomaly Rate | Source |
-|---------|-------|----------|-------------|--------|
-| HDFS_v1 | 11,175,629 | ~575,061 | ~2.9% | [Loghub](https://github.com/logpai/loghub) |
-| BGL | 4,747,963 | — | — | [Loghub](https://github.com/logpai/loghub) |
+## Extending to New Systems (e.g., Linux Syslog / Windows Event Logs)
+Because each system has its own event vocabulary (`E1..En`), extending LogSentinel to a new OS/service requires retraining new profile checkpoints using the same pipeline:
+1. Collect baseline normal logs (1–2 weeks) and run Drain3 with system-appropriate regex masking → save `checkpoints/drain3_<system>.bin`.
+2. Train **DeepLog (Normal-only)** immediately without attack labels (`checkpoints/deeplog_<system>.pt`) for Day-1 behavioral anomaly detection.
+3. Once SOC analysts accumulate verified incident labels, train **Transformer Encoder** (`checkpoints/transformer_<system>.pt`) for high-precision signature detection with attention explainability.
+4. Schedule periodic **re-baselining** after major OS/firmware patches to prevent Concept Drift false alarms.
 
 ## Team
-
 - ธนกร จำนงประโคน (1660701168)
 - ศิวกร สุภาวงค์ (1660700251)
 - นิธิสิทธิ์ เสนาหาญ (1660701317)
 - ภูวดล ผิวบางกูล (1660702067)
 
 ## References
-
 1. Du, M. et al. (2017). *DeepLog: Anomaly Detection and Diagnosis from System Logs through Deep Learning.* ACM CCS 2017.
 2. Guo, H. et al. (2021). *LogBERT: Log Anomaly Detection via BERT.* IJCNN 2021.
 3. He, P. et al. (2017). *Drain: An Online Log Parsing Approach with Fixed Depth Tree.* IEEE ICWS 2017.
-4. Zhu, J. et al. (2023). *Loghub: A Large Collection of System Log Datasets.* IEEE ISSRE 2023.
-
-## License
-
-CS461 — Deep Learning | Final Project
+4. Zhu, J. et al. (2023). *Loghub: A Large Collection of System Log Datasets for AI-driven Log Analytics.* IEEE ISSRE 2023.
+5. Xu, W. et al. (2009). *Detecting Large-Scale System Problems by Mining Console Logs.* ACM SOSP 2009.
+6. Vaswani, A. et al. (2017). *Attention Is All You Need.* NeurIPS 2017.

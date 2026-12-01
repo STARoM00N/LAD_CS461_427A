@@ -1,0 +1,22 @@
+{
+  "model": "Isolation Forest",
+  "dataset": "BGL",
+  "window_lines": 20,
+  "split": "chronological_70_15_15",
+  "f1_score": 0.0214,
+  "precision": 0.0218,
+  "recall": 0.021,
+  "pr_auc": 0.0724,
+  "threshold": null,
+  "confusion_matrix": [
+    [
+      29780,
+      2824
+    ],
+    [
+      2943,
+      63
+    ]
+  ],
+  "seed": 42
+}

@@ -25,16 +25,17 @@
 
 ## Repository Layout
 ```
-app/            Streamlit prototype (Week 7 — not started)
-checkpoints/    drain3_hdfs.bin, lstm_deeplog_hdfs.pt, deeplog_next_event_hdfs.pt, transformer_hdfs.pt
+app/            Streamlit SOC dashboard (`app.py`, `components/visuals.py`, `samples/*.log`)
+checkpoints/    drain3_{hdfs,bgl}.bin, {lstm_deeplog,deeplog_next_event*,transformer}_hdfs.pt, *_bgl.pt
 configs/        (empty) — YAML configs planned
-data/raw/       HDFS.log, anomaly_label.csv (git-ignored)
-data/processed/ HDFS/{train,val,test}.csv
+data/raw/       HDFS.log, BGL.log, anomaly_label.csv (git-ignored)
+data/processed/ HDFS/{train,val,test}.csv, BGL/{train,val,test}.csv
 docs/           Project form, progress presentation (HTML/MD/PDF), script
-notebooks/      01_eda → 05_transformer (one notebook per week)
-results/        metrics/*.json, figures/*.png
-scripts/, src/  Package skeleton only — logic currently lives in notebooks
-tests/          (empty)
+notebooks/      01_eda → 06_comparison (one notebook per week)
+results/        metrics/*.json & comparison_*.csv, figures/01..17_*.png
+src/data/       log_parser.py (read-only Drain3 raw .log / .csv session parser for HDFS & BGL)
+src/models/     networks.py + loaders.py + explainer.py (Transformer [CLS] attention & DeepLog step surprise)
+tests/          test_app_backend.py (end-to-end backend + headless Streamlit AppTest)
 ```
 
 ## Datasets
@@ -51,9 +52,9 @@ tests/          (empty)
 | 3 | Baselines: Logistic Regression, Isolation Forest — `03_baseline_models.ipynb` | ✅ Done |
 | 4 | Supervised LSTM — `04_lstm_deeplog.ipynb`; Pure DeepLog — `04b_deeplog_next_event.ipynb` | ✅ Done |
 | 5 | Transformer Encoder + attention explainability — `05_transformer.ipynb`; DeepLog fixes in `04b` | ✅ Done |
-| 6 | Model comparison + BGL cross-dataset — `06_comparison.ipynb` | ⏳ **Next** |
-| 7 | Streamlit app — `app/app.py` | ⬜ Todo |
-| 8 | Final report, presentation, demo | ⬜ Todo |
+| 6 | Comparison (`06_comparison.ipynb` Part A HDFS + Part B BGL cross-system test) | ✅ Done |
+| 7 | Streamlit SOC app — `app/app.py` + `src/data/log_parser.py` + `src/models/explainer.py` | ✅ Done |
+| 8 | Final report (`.md`/`.docx`/`.pdf`), final slides (`.pptx`/`.pdf`), 4-speaker script, repo cleanup | ✅ Done |
 
 ## Results So Far (HDFS test set, 86,260 sessions)
 | Model | Paradigm | F1 | Precision | Recall | PR-AUC |
@@ -80,6 +81,14 @@ Notes:
   Event IDs E1–E45 come from Drain3 (`checkpoints/drain3_hdfs.bin`), NOT Loghub's `HDFS.log_templates.csv` (29 templates, different numbering).
   Highest attention lift in anomalies: E34 (15.6×), E21 (14.6×), E33 (7.4×), E18, E16 — block errors/inconsistencies. E34/E33 also get high attention in normal sessions, so attention is a pointer for analysts, not proof.
   Figures 11–13: attention examples (TP/FN/FP/TN), lift by event type, per-head maps.
+- Week 6 Part A (HDFS, same test set): all recomputed metrics match the saved JSONs; table in `results/metrics/comparison_hdfs.csv`, figures 14 (PR curves) and 15 (missed vs false alarms).
+  Logistic Regression is a very strong HDFS baseline (0 missed, 102 false alarms). The DL advantage on HDFS is fewer false alarms, explainability and (DeepLog) no labels, not F1.
+- Week 6 Part B (BGL, 4,747,963 lines → 400 Drain3 templates, Content-only to prevent label leakage; 237,398 fixed 20-line windows, 8.53% anomalous; chronological 70/15/15 split: 166,178 / 35,610 / 35,610):
+  - When system is stable (`val`, 3.02% unseen tokens): **Transformer achieves Val F1 = 98.07%** (LSTM 79.71%, DeepLog 75.08%), proving the pipeline generalizes across systems.
+  - Under severe chronological **Concept Drift** (`test`, last 15% of period: unseen tokens jump to **61.06%**, appearing in 63.47% of normal windows & 82.27% of anomaly windows due to new firmware/job logs):
+    - **Transformer** (Test F1 35.14%, P **96.27%**, R 21.49%, 25 FP / 2,360 FN) & **Logistic Regression** (F1 34.67%, P **97.39%**, R 21.09%, 17 FP) avoid false alarms on new normal logs, and Transformer `[CLS]` attention still pinpoints hardware faults (`E22: machine check status register` 16.8× lift), but miss unseen failure templates.
+    - **DeepLog** (`use_eos=False`, τ=8.97e-8: Test F1 21.84%, P 12.32%, R **96.37%**, 109 FN / 20,621 FP) & **Supervised LSTM** (F1 22.74%, R **98.20%**, 54 FN) catch >96% of future anomalies because `<UNK>` has near-zero normal probability, at the cost of alert fatigue whenever system updates introduce new benign logs — motivating **periodic re-baselining + Hybrid 2-Tier SOC triage**.
+  - Saved `results/metrics/comparison_bgl.csv`, `*_bgl.json`, `checkpoints/*_bgl.*`, `data/processed/BGL/*.csv`, and figures `16_comparison_bgl_pr_curves.png` & `17_comparison_hdfs_vs_bgl.png`.
 - Data integrity: an earlier Colab run read a partially uploaded train.csv (212,278 normals). Resolved; `04b` and `05` now
   stop with an error unless train/val/test have 402,542 / 86,259 / 86,260 rows. Local md5 of train.csv: f8aa54339c4ee65b2c4e8b1a4e3ffd94.
 - Supervised LSTM threshold = 0.95 (chosen on validation F1), anomaly class weight ≈ 33.15.
