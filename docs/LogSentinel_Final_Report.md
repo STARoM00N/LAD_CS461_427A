@@ -1,270 +1,229 @@
 ---
 title: "LogSentinel: ระบบตรวจจับความผิดปกติใน System Log ด้วย Deep Learning สำหรับศูนย์ปฏิบัติการความปลอดภัยไซเบอร์ (SOC)"
-subtitle: "รายงานโครงงานปลายภาค รายวิชา CS461 Deep Learning"
+subtitle: "กลุ่ม LogSentinel | รายวิชา CS461 Neural Networks and Deep Learning (Section 427A) · ภาคเรียนที่ 1/2569"
 author:
   - "ธนกร จำนงประโคน (1660701168)"
   - "ศิวกร สุภาวงค์ (1660700251)"
   - "นิธิสิทธิ์ เสนาหาญ (1660701317)"
   - "ภูวดล ผิวบางกูล (1660702067)"
-date: "ธันวาคม 2569"
+date: "ลิงก์คลิปนำเสนอ: [ใส่ลิงก์ YouTube / Google Drive คลิปนำเสนอที่นี่ก่อนส่ง PDF]"
 ---
 
 ```{=openxml}
 <w:p><w:r><w:br w:type="page"/></w:r></w:p>
 ```
 
-# บทคัดย่อ
+# บทคัดย่อ (Abstract)
 
-ระบบคอมพิวเตอร์และโครงสร้างพื้นฐานสารสนเทศในองค์กรยุคใหม่สร้างข้อมูลบันทึกเหตุการณ์ (System Log) ในปริมาณมหาศาลหลายสิบล้านบรรทัดต่อวัน ทำให้นักวิเคราะห์ประจำศูนย์ปฏิบัติการความปลอดภัยไซเบอร์ (Security Operations Center: SOC) ไม่สามารถตรวจสอบด้วยตนเองได้อย่างทั่วถึง ขณะที่การตรวจจับด้วยกฎเกณฑ์แบบเดิม (Rule-based หรือ Regular Expression) มีข้อจำกัดในการรับมือกับความผิดปกติรูปแบบใหม่และมักก่อให้เกิดการแจ้งเตือนผิดพลาดจำนวนมากจนนำไปสู่ภาวะเหนื่อยล้าจากการแจ้งเตือน (Alert Fatigue)
-
-โครงงานนี้จึงพัฒนาระบบ **LogSentinel** ซึ่งเป็นระบบตรวจจับและอธิบายความผิดปกติใน System Log ระดับ Session ด้วยเทคนิคการเรียนรู้เชิงลึก (Deep Learning) โดยเริ่มต้นจากการแปลงข้อความ Log ดิบให้เป็นรหัสเหตุการณ์มาตรฐาน (Event Template) ด้วยอัลกอริทึม **Drain3** ร่วมกับการปกปิดตัวแปรผันแปร (Regex Masking) จากนั้นพัฒนาและเปรียบเทียบแบบจำลองจำนวน 5 รูปแบบ ครอบคลุมทั้งแบบจำลองพื้นฐาน (Logistic Regression, Isolation Forest), แบบจำลองเชิงลำดับแบบมีผู้สอน (Supervised Session LSTM, Transformer Encoder) และแบบจำลองเชิงพฤติกรรมที่ฝึกสอนจากข้อมูลปกติเพียงอย่างเดียว (DeepLog Next-Event Prediction) พร้อมประยุกต์ใช้กลไก Self-Attention และความน่าจะเป็นของเหตุการณ์ถัดไปในการชี้เป้าบรรทัดต้นตอของความผิดปกติ
-
-ผลการทดลองบนชุดข้อมูลหลัก **HDFS_v1** (11,175,629 บรรทัด จัดกลุ่มได้ 575,061 sessions โดยมีสัดส่วนความผิดปกติเพียง 2.93%) พบว่า **Transformer Encoder** ทำประสิทธิภาพสูงสุดด้วยค่า **F1-Score 99.04%**, Precision 98.13%, Recall 99.96% และ PR-AUC 99.97% (หลุดรอดเพียง 1 เคส และแจ้งเตือนผิด 48 เคส จากชุดทดสอบ 86,260 sessions) ซึ่งสูงกว่าเป้าหมายที่กำหนดไว้ (F1-Score ≥ 80%) อย่างมีนัยสำคัญ ขณะที่ **DeepLog** หลังการปรับปรุงด้วยโทเคนจบช่วงการทำงาน (`<EOS>`) และเกณฑ์ความน่าจะเป็น (Probability Threshold) สามารถยกระดับ F1-Score จาก 67.93% เป็น **92.78%** โดยไม่ต้องใช้ฉลากข้อมูลการโจมตีในการฝึกสอน นอกจากนี้ การทดสอบความสามารถในการปรับใช้ข้ามระบบบนชุดข้อมูล **BGL** (4,747,963 บรรทัด แบ่งตามลำดับเวลาจริง 70/15/15) พิสูจน์ว่าในช่วงที่ระบบมีเสถียรภาพ Transformer ทำค่า Validation F1 ได้สูงถึง **98.07%** แต่เมื่อเกิดปรากฏการณ์ **Concept Drift** จากการอัปเดตเฟิร์มแวร์ในช่วงท้าย (พบคำศัพท์ใหม่ 61.06%) โมเดลแบบมีผู้สอนและแบบเรียนรู้พฤติกรรมปกติแสดงจุดแข็งที่เกื้อหนุนกันชัดเจน (Transformer รักษา Precision ได้ 96.27% ขณะที่ DeepLog รักษา Recall ได้ 96.37%) โครงงานจึงบูรณาการทั้งสองแนวทางเข้าสู่เว็บแอปพลิเคชันต้นแบบด้วย **Streamlit** ในโหมด **Hybrid 2-Tier SOC** เพื่อรองรับการอัปโหลด Log จริง การคัดกรองแจ้งเตือน และการสืบสวนต้นตอเหตุการณ์ได้อย่างมีประสิทธิภาพ
-
-**คำสำคัญ:** การตรวจจับความผิดปกติของล็อก, การเรียนรู้เชิงลึก, ศูนย์ปฏิบัติการความปลอดภัยไซเบอร์, Drain3, DeepLog, Transformer, ความสามารถในการอธิบายผล, Concept Drift
-
----
-
-# Abstract
-
-Modern enterprise computing infrastructures generate tens of millions of system log lines daily, overwhelming Security Operations Center (SOC) analysts who rely on manual inspection or static rule-based signatures. Traditional rule-based approaches struggle to detect novel failure patterns or zero-day behaviors and frequently induce severe alert fatigue due to high false-positive rates.
-
-This project presents **LogSentinel**, an end-to-end Deep Learning log anomaly detection and explainability system designed for SOC triage. Raw unstructured logs are first converted into structured event templates using **Drain3** with domain-specific regex masking. Five models spanning three learning paradigms are implemented and systematically benchmarked: traditional baselines (Logistic Regression and Isolation Forest), supervised sequence classifiers (Supervised Session LSTM and Transformer Encoder), and a normal-only behavioral predictor (DeepLog Next-Event Prediction). Furthermore, event-level explainability is provided through last-layer `[CLS]` self-attention weights and per-step next-event probability diagnostics.
-
-Evaluated on the primary **HDFS_v1** dataset (11,175,629 lines grouped into 575,061 sessions with 2.93% anomalies), the **Transformer Encoder** achieves the best overall performance with an **F1-Score of 99.04%**, Precision of 98.13%, Recall of 99.96%, and PR-AUC of 99.97% on 86,260 unseen test sessions (only 1 missed anomaly and 48 false alarms), far exceeding the 80% F1 target. Enhancing **DeepLog** with an End-of-Session (`<EOS>`) token and a continuous probability threshold elevates its label-free F1-Score from 67.93% to **92.78%**. Cross-system testing on the **BGL** supercomputer dataset (4,747,963 lines split chronologically into 237,398 fixed 20-line windows) confirms strong pipeline transferability during stable periods (Transformer Validation F1 = **98.07%**), while exposing real-world **Concept Drift** in the final chronological split (61.06% unseen tokens), where Transformer preserves 96.27% Precision and DeepLog preserves 96.37% Recall. Finally, both paradigms are unified into an interactive **Streamlit** SOC web prototype featuring **Hybrid 2-Tier Triage**, live log parsing, and highlighted suspicious log-line inspection.
-
-**Keywords:** Log Anomaly Detection, Deep Learning, Security Operations Center (SOC), Drain3, DeepLog, Transformer Encoder, Explainability, Concept Drift
+ระบบองค์กรสร้าง System Log หลายสิบล้านบรรทัดต่อวัน จนเกินกำลังนักวิเคราะห์ SOC ขณะที่กฎ Rule-based มักพลาดความผิดปกติใหม่และสร้าง Alert Fatigue โครงงาน **LogSentinel** จึงแปลง Log ดิบเป็นรหัสเหตุการณ์ด้วย **Drain3** แล้วเปรียบเทียบ 5 แบบจำลอง ได้แก่ Logistic Regression, Isolation Forest, Supervised LSTM, **DeepLog** (ฝึกเฉพาะ Log ปกติ) และ **Transformer Encoder** บนชุดข้อมูล **HDFS_v1** (575,061 sessions, Anomaly 2.93%) ผลพบว่า **Transformer** ทำคะแนนสูงสุดด้วย **F1 99.04%** (หลุด 1, ผิด 48 จาก 86,260 test sessions) พร้อมอธิบายบรรทัดต้นตอด้วย `[CLS]` Attention ส่วน **DeepLog** ปรับปรุงด้วย `<EOS>` และ Probability Threshold ได้ **F1 92.78%** โดยไม่ใช้ฉลากโจมตี การทดสอบข้ามระบบบน **BGL** ได้ Val F1 **98.07%** ช่วงนิ่งและเผยผล **Concept Drift** (61.1%) จนนำไปสู่เว็บแอป **Streamlit** โหมด **Hybrid 2-Tier SOC**
 
 ```{=openxml}
 <w:p><w:r><w:br w:type="page"/></w:r></w:p>
 ```
 
-# บทที่ 1 บทนำ
+# บทที่ 1 Introduction
 
-## 1.1 ที่มาและความสำคัญของปัญหา
+*(ผู้รับผิดชอบเขียนบทนี้: ธนกร จำนงประโคน 1660701168)*
 
-ในปัจจุบัน ระบบสารสนเทศระดับองค์กร เช่น ระบบจัดเก็บข้อมูลแบบกระจาย (Distributed File Systems) เครื่องแม่ข่ายคลาวด์ และระบบคอมพิวเตอร์สมรรถนะสูง สร้างไฟล์บันทึกเหตุการณ์ (System Log) ในปริมาณมหาศาลตลอดเวลา ตัวอย่างเช่น ชุดข้อมูลมาตรฐาน HDFS เพียงระบบเดียวสามารถสร้างบันทึกเหตุการณ์ได้มากกว่า 11.17 ล้านบรรทัดภายในระยะเวลาเพียง 38.7 ชั่วโมง การเฝ้าระวังความผิดปกติและความปลอดภัยไซเบอร์ในระดับปฏิบัติการจึงเผชิญกับปัญหาคอขวดสำคัญ 3 ประการ ได้แก่
+## 1.1 ภาพรวมโปรเจกต์
 
-1. **ปริมาณข้อมูลเกินขีดความสามารถในการตรวจสอบด้วยมนุษย์:** นักวิเคราะห์ประจำศูนย์ปฏิบัติการความปลอดภัยไซเบอร์ (SOC) โดยเฉพาะระดับ Tier 1 ไม่สามารถไล่อ่านข้อความ Log ดิบจำนวนหลายล้านบรรทัดเพื่อค้นหาสัญญาณการขัดข้องหรือการบุกรุกได้ทันเวลา
-2. **ความไม่สมดุลของข้อมูลอย่างรุนแรง (Severe Class Imbalance):** เหตุการณ์ผิดปกติมีสัดส่วนน้อยมากเมื่อเทียบกับปริมาณการทำงานปกติทั้งหมด (เช่น ประมาณ 2.93% ของจำนวน Session ใน HDFS) ทำให้ร่องรอยความผิดปกติถูกกลบอยู่ใต้ข้อความปกติจำนวนมหาศาล
-3. **ข้อจำกัดของการตรวจจับด้วยกฎเกณฑ์ตายตัว (Rule-based / Regex):** ระบบแจ้งเตือนแบบดั้งเดิมจำเป็นต้องให้ผู้เชี่ยวชาญเขียนและปรับปรุงกฎเกณฑ์ด้วยมืออย่างต่อเนื่อง ทำให้ไม่สามารถตรวจจับความผิดปกติรูปแบบใหม่ที่ไม่เคยเขียนกฎรองรับ (Zero-day Behaviors) อีกทั้งยังก่อให้เกิดการแจ้งเตือนผิดพลาด (False Alarms) จำนวนมากจนเกิดภาวะเหนื่อยล้าจากการแจ้งเตือน (Alert Fatigue)
+**LogSentinel** เป็นระบบตรวจจับความผิดปกติใน System Log ระดับ Session ด้วยเทคนิคการเรียนรู้เชิงลึก (Deep Learning) ที่ออกแบบมาเพื่อสนับสนุนการทำงานของนักวิเคราะห์ประจำศูนย์ปฏิบัติการความปลอดภัยไซเบอร์ (Security Operations Center: SOC) ระบบทำงานแบบครบวงจรตั้งแต่การแปลงข้อความ Log ดิบที่ไม่มีโครงสร้างด้วย **Drain3**, การจำแนก Session ที่ผิดปกติด้วยแบบจำลองเชิงลำดับ (**Transformer Encoder** และ **DeepLog**), การชี้เป้าบรรทัดต้นตอความผิดปกติ (Explainability) ไปจนถึงการนำเสนอผ่านเว็บแอปพลิเคชันต้นแบบด้วย **Streamlit**
 
-จากปัญหาดังกล่าว การนำเทคนิคการเรียนรู้เชิงลึก (Deep Learning) ที่สามารถเรียนรู้โครงสร้างและลำดับเหตุการณ์ใน System Log ได้โดยอัตโนมัติ พร้อมอธิบายจุดที่น่าสงสัยให้นักวิเคราะห์สืบสวนต่อได้ทันที จึงเป็นแนวทางสำคัญในการยกระดับประสิทธิภาพการเฝ้าระวังและลดระยะเวลาในการตรวจพบเหตุการณ์ผิดปกติ (Mean Time to Detect: MTTD)
+## 1.2 ที่มาและความสำคัญของปัญหา
 
-## 1.2 วัตถุประสงค์ของโครงงาน
+ในสภาพแวดล้อมด้านความปลอดภัยไซเบอร์และการปฏิบัติการไอที (Cybersecurity & IT Operations) เครื่องแม่ข่ายและระบบกระจายข้อมูลสร้าง Log ปริมาณมหาศาล ตัวอย่างเช่น ชุดข้อมูล HDFS เพียงระบบเดียวผลิต Log มากกว่า 11.17 ล้านบรรทัดภายในเวลาไม่ถึง 2 วัน ปัญหาหลักที่เกิดขึ้นหน้างานมี 3 ประการ ได้แก่
 
-1. เพื่อพัฒนาและฝึกสอนแบบจำลอง Deep Learning สำหรับการตรวจจับความผิดปกติใน System Log แบบจำแนกสองกลุ่มระดับ Session (`Normal = 0`, `Anomaly = 1`) บนชุดข้อมูลมาตรฐาน HDFS ให้มีประสิทธิภาพระดับ **F1-Score ไม่ต่ำกว่า 80%**
-2. เพื่อเปรียบเทียบประสิทธิภาพของแบบจำลอง Deep Learning ได้แก่ **LSTM** (ทั้งรูปแบบ Supervised Session Classifier และแนวทาง **DeepLog** Next-Event Prediction) และ **Transformer Encoder** เทียบกับแบบจำลองพื้นฐานทาง Machine Learning (**Logistic Regression** และ **Isolation Forest**) รวมถึงทดสอบความสามารถในการปรับใช้กระบวนการ (Pipeline) ข้ามระบบบนชุดข้อมูล **BGL**
-3. เพื่อพัฒนาเว็บแอปพลิเคชันต้นแบบ (Web Prototype) ด้วย **Streamlit** ที่เปิดโอกาสให้นักวิเคราะห์ SOC อัปโหลดไฟล์ `.log` / `.csv` หรือวางข้อความ Log ดิบ เพื่อแสดงผลการทำนายระดับ Session พร้อมค่า Anomaly Score และไฮไลต์บรรทัดเหตุการณ์ที่น่าสงสัยได้อย่างชัดเจน
+1. **ปริมาณข้อมูลเกินกำลังคน:** นักวิเคราะห์ SOC Tier 1 ไม่สามารถไล่อ่าน Log ดิบจำนวนหลายล้านบรรทัดเพื่อค้นหาเหตุขัดข้องหรือการโจมตีได้ทันเวลา
+2. **ความผิดปกติถูกกลบในข้อมูลไม่สมดุล:** สัดส่วนเหตุการณ์ผิดปกติมีน้อยมาก (ประมาณ 2.93% ใน HDFS) ทำให้ร่องรอยอันตรายซ่อนตัวอยู่ท่ามกลางข้อความปกติจำนวนมหาศาล
+3. **ข้อจำกัดของกฎแบบดั้งเดิม (Rule-based / Regex):** การเขียนกฎด้วยมือตามไม่ทันความผิดปกติรูปแบบใหม่ (Zero-day Behaviors) และมักสร้างการแจ้งเตือนผิดพลาดจำนวนมากจนเกิดภาวะเหนื่อยล้าจากการแจ้งเตือน (Alert Fatigue)
 
-## 1.3 ขอบเขตของโครงงาน
+## 1.3 วัตถุประสงค์ของโครงงาน
 
-- **ชุดข้อมูลที่ใช้ทดลอง:** ใช้ชุดข้อมูลสาธารณะจากคลังข้อมูลมาตรฐาน Loghub จำนวน 2 ชุด ได้แก่
-  - **HDFS_v1 (ชุดข้อมูลหลัก):** ไฟล์ `HDFS.log` ฉบับเต็ม จำนวน 11,175,629 บรรทัด (ขนาด ~1.47 GiB) จัดกลุ่มเป็น Session ตาม `block_id`
-  - **BGL (ชุดข้อมูลเสริมสำหรับทดสอบข้ามระบบ):** ไฟล์ `BGL.log` จากซูเปอร์คอมพิวเตอร์ BlueGene/L จำนวน 4,747,963 บรรทัด (ขนาด ~709 MiB) ครอบคลุมระยะเวลา 214.7 วัน
-- **แบบจำลองและแนวทางการเรียนรู้:** ครอบคลุม 3 แนวทางหลัก ได้แก่ Supervised ML/DL (Logistic Regression, Supervised LSTM, Transformer Encoder), Normal-Only Behavioral Detection (DeepLog) และ Unsupervised ML (Isolation Forest)
-- **เกณฑ์การประเมินผล:** ยึดเกณฑ์มาตรฐานสำหรับงาน SOC บนข้อมูลไม่สมดุล ได้แก่ **F1-Score (ตัวชี้วัดหลัก)**, **Precision**, **Recall**, **PR-AUC** และ **Confusion Matrix** (ไม่ใช้ Accuracy เพียงอย่างเดียว)
-- **ต้นแบบเว็บแอปพลิเคชัน:** พัฒนาด้วย Streamlit โดยแยกส่วนประมวลผลและแบบจำลองไว้ในแพ็กเกจ `src/` เพื่อให้สามารถนำไปทดสอบและต่อยอดใช้งานจริงได้
-
-## 1.4 ประโยชน์ที่คาดว่าจะได้รับ
-
-1. ช่วยลดเวลาในการตรวจพบเหตุผิดปกติ (MTTD) และลดภาระการคัดกรอง Log ด้วยมือสำหรับนักวิเคราะห์ SOC Tier 1 และทีมผู้ดูแลระบบ (DevOps/SRE)
-2. แสดงให้เห็นกลไกการทำงานร่วมกันระหว่างการตรวจจับเชิงลายเซ็นความแม่นยำสูง (Transformer) และการตรวจจับเชิงพฤติกรรมที่ไม่ต้องอาศัยฉลากการโจมตี (DeepLog) รวมถึงผลกระทบจริงของ Concept Drift ในระบบปฏิบัติการระยะยาว
-3. มีระบบต้นแบบพร้อมตัวอธิบายผลระดับบรรทัด (Attention Lift และ Next-Event Surprise) ที่ช่วยเร่งกระบวนการสืบสวนหลังเหตุการณ์ (Incident Investigation)
+1. พัฒนาแบบจำลอง Deep Learning สำหรับตรวจจับความผิดปกติระดับ Session (`Normal = 0`, `Anomaly = 1`) บนชุดข้อมูล HDFS ให้ได้ค่า **F1-Score ไม่ต่ำกว่า 80%**
+2. เปรียบเทียบประสิทธิภาพของแบบจำลอง Deep Learning (Supervised LSTM, DeepLog และ Transformer Encoder) กับแบบจำลองพื้นฐานทาง Machine Learning (Logistic Regression และ Isolation Forest) พร้อมทดสอบความสามารถในการปรับใช้กระบวนการข้ามระบบบนชุดข้อมูล **BGL**
+3. สร้างเว็บแอปพลิเคชันต้นแบบด้วย **Streamlit** ที่รองรับการอัปโหลดไฟล์ `.log` / `.csv` หรือวางข้อความ Log ดิบ เพื่อแสดงผลระดับ Session พร้อม Anomaly Score และไฮไลต์บรรทัดเหตุการณ์ที่น่าสงสัย
 
 ```{=openxml}
 <w:p><w:r><w:br w:type="page"/></w:r></w:p>
 ```
 
-# บทที่ 2 ทฤษฎีและงานวิจัยที่เกี่ยวข้อง
+# บทที่ 2 Problem
 
-## 2.1 การแปลงโครงสร้างบันทึกเหตุการณ์ (Log Parsing) ด้วย Drain3
+*(ผู้รับผิดชอบเขียนบทนี้: ธนกร จำนงประโคน 1660701168)*
 
-ข้อความ System Log ที่ระบบผลิตออกมามักอยู่ในรูปแบบกึ่งโครงสร้าง (Semi-structured Text) ซึ่งประกอบด้วย 2 ส่วนคือ **ส่วนคงที่ (Event Template)** ที่อธิบายประเภทของการกระทำ และ **ส่วนแปรผัน (Dynamic Parameters)** เช่น หมายเลข IP, หมายเลข Block ID หรือค่าตำแหน่งหน่วยความจำ หากนำข้อความดิบเข้าสู่แบบจำลองโดยตรงจะเกิดปัญหาจำนวนคำศัพท์ขยายตัวมหาศาล (Vocabulary Explosion)
+## 2.1 นิยามโจทย์ (Problem Formulation: Input / Output)
 
-**Drain** (He et al., 2017) เป็นอัลกอริทึมแบบออนไลน์ (Online Log Parser) ที่ใช้โครงสร้างต้นไม้ความลึกคงที่ (Fixed-Depth Parse Tree) โดยจัดกลุ่มข้อความตามความยาวของจำนวนคำ (Token Length) และคำขึ้นต้น จากนั้นวัดความคล้ายคลึงของโทเคนเพื่อรวมข้อความรูปแบบเดียวกันเข้าสู่กลุ่มแม่แบบเดียว (Cluster) และแทนที่ส่วนแปรผันด้วยเครื่องหมาย `<*>` ไลบรารี **Drain3** พัฒนาต่อยอดให้รองรับการปกปิดข้อความด้วย Regular Expression ล่วงหน้า (`MaskingInstruction`) และการบันทึกสถานะต้นไม้ลงดิสก์ (`FilePersistence`) ทำให้ประมวลผลได้รวดเร็วในระดับ $O(1)$ ต่อบรรทัดและนำไปใช้ในระดับ Production ได้ทันที
+โครงงานนี้นิยามปัญหาเป็น **การจำแนกประเภทแบบสองกลุ่มระดับลำดับเหตุการณ์ (Session-Level Binary Classification)** ควบคู่กับการระบุเหตุการณ์ต้นตอ:
 
-## 2.2 ปัญหาความไม่สมดุลของข้อมูลและ Accuracy Paradox
+- **Input (ข้อมูลนำเข้า):** ลำดับรหัสเหตุการณ์ของหนึ่ง Session หรือหนึ่งหน้าต่างเวลา $S = (e_1, e_2, \dots, e_L)$ โดย $e_t \in \mathcal{V}$ เป็นรหัส Event Template (`E1..En`) ที่แปลงมาจากข้อความ Log ดิบด้วย Drain3
+  - สำหรับ **HDFS:** หนึ่งหน่วยคือ 1 Block Session ที่จัดกลุ่มจาก `block_id` (ความยาว $L$ แปรผันตั้งแต่ 2 ถึง 310 เหตุการณ์)
+  - สำหรับ **BGL:** หนึ่งหน่วยคือ 1 หน้าต่างเวลาคงที่ (Fixed Window) จำนวน $L = 20$ บรรทัดติดกัน
+- **Output (ผลลัพธ์):**
+  1. คะแนนความผิดปกติ (Anomaly Score) และผลการตัดสินระดับ Session: $\hat{y} \in \{0 \text{ (Normal)}, 1 \text{ (Anomaly)}\}$
+  2. คำอธิบายระดับบรรทัด (Event-Level Explanation): ค่า `Attention Lift` ของแต่ละเหตุการณ์ $e_t$ (จาก Transformer) และความน่าจะเป็นรายก้าว $P(e_t \mid e_{t-w \dots t-1})$ พร้อม Top-3 เหตุการณ์ที่คาดว่าจะเกิดแทน (จาก DeepLog)
 
-ในบริบทด้านความปลอดภัยไซเบอร์ การทำงานปกติของระบบมีสัดส่วนสูงกว่าความผิดปกติมาก (เช่น 97.07% ต่อ 2.93% ใน HDFS) หากประเมินแบบจำลองด้วยค่า **Accuracy** เพียงอย่างเดียว แบบจำลองที่ทำนายว่า "ปกติ" ทุกครั้งจะยังได้ Accuracy สูงถึง 97.07% ทั้งที่ไม่สามารถตรวจจับเหตุผิดปกติได้เลยแม้แต่ครั้งเดียว ปรากฏการณ์นี้เรียกว่า **Accuracy Paradox** โครงงานนี้จึงประเมินผลด้วย 4 ตัวชี้วัดหลักที่สะท้อนงาน SOC โดยตรง:
+## 2.2 ข้อมูลที่ใช้ แหล่งที่มา และการแบ่งชุดข้อมูล
 
-- **Precision** $= \frac{TP}{TP + FP}$ : วัดความแม่นยำของการแจ้งเตือน (ลดภาวะ Alert Fatigue จาก False Positives)
-- **Recall** $= \frac{TP}{TP + FN}$ : วัดความครบถ้วนในการจับเหตุผิดปกติจริง (ลดความเสี่ยงจากการปล่อยให้เหตุร้ายหลุดรอดจาก False Negatives)
-- **F1-Score** $= \frac{2 \cdot \text{Precision} \cdot \text{Recall}}{\text{Precision} + \text{Recall}}$ : ค่าเฉลี่ยฮาร์โมนิกที่ถ่วงสมดุลระหว่าง Precision และ Recall
-- **PR-AUC (Precision-Recall Area Under Curve):** วัดศักยภาพของคะแนนความผิดปกติในทุกจุดตัดเกณฑ์ (Threshold-independent) ซึ่งสะท้อนความสามารถบนข้อมูลไม่สมดุลได้ดีกว่า ROC-AUC
+โครงงานใช้ชุดข้อมูลสาธารณะมาตรฐานจากคลังข้อมูล **Loghub** (Zhu et al., 2023; Zenodo Record 8196385) จำนวน 2 ชุด ดังสรุปในตารางที่ 2.1
 
-## 2.3 แบบจำลองพื้นฐานทาง Machine Learning และข้อจำกัดด้านลำดับเวลา
+| คุณสมบัติ | ชุดข้อมูลหลัก: HDFS_v1 | ชุดข้อมูลเสริมข้ามระบบ: BGL |
+|---|---|---|
+| **แหล่งที่มา** | Hadoop Distributed File System (Loghub / Zenodo) | BlueGene/L Supercomputer, LLNL (Loghub / Zenodo) |
+| **ขนาดและจำนวนบรรทัด** | 11,175,629 บรรทัด (~1.47 GiB, ครอบคลุม 38.7 ชม.) | 4,747,963 บรรทัด (~709 MiB, ครอบคลุม 214.7 วัน) |
+| **หน่วยการจัดกลุ่ม** | Block Session ตาม `block_id` → **575,061 sessions** | Fixed Window ละ 20 บรรทัด → **237,398 windows** |
+| **สัดส่วน Anomaly รวม** | 16,838 sessions (**2.93%**) · Normal 558,223 (**97.07%**) | 20,261 windows (**8.53%**) · Normal 217,137 (**91.47%**) |
+| **จำนวน Drain3 Templates** | **45 templates** (`E1..E45`, ตรง Loghub 100.00%) | **400 templates** (สกัดเฉพาะ `Content` กัน Label รั่ว) |
+| **วิธีแบ่ง Train / Val / Test** | **Stratified Split (70 / 15 / 15)** (`SEED = 42`) | **Chronological Split (70 / 15 / 15)** เรียงตามเวลาจริง |
+| **จำนวนข้อมูลแต่ละชุด** | Train 402,542 (2.93%) · Val 86,259 (2.93%) · Test 86,260 (2.93%) | Train 166,178 (9.00%) · Val 35,610 (6.48%) · Test 35,610 (8.44%) |
 
-แนวทางดั้งเดิมในการวิเคราะห์ Log (เช่นในงานของ Xu et al., 2009 และชุดเครื่องมือ Loglizer) นิยมแปลงลำดับเหตุการณ์ในแต่ละ Session เป็น **Event Count Vector** ด้วย `CountVectorizer` (คล้าย Bag-of-Words) แล้วนำไปฝึกสอนด้วย:
+![สัดส่วนความไม่สมดุลของคลาส Normal (97.07%) เทียบกับ Anomaly (2.93%) ในชุดข้อมูล HDFS](../results/figures/02_label_distribution.png){ width=76% }
 
-- **Logistic Regression:** แบบจำลองจำแนกประเภทเชิงเส้นแบบมีผู้สอนที่สามารถถ่วงน้ำหนักคลาส (`class_weight='balanced'`) เพื่อชดเชยความไม่สมดุล
-- **Isolation Forest:** แบบจำลองแบบไม่มีผู้สอน (Unsupervised) ที่อาศัยหลักการว่าข้อมูลผิดปกติจะถูกแบ่งแยกออกจากกลุ่มหลักได้ด้วยการสุ่มตัดแบ่งพื้นที่ (Random Partitioning) น้อยครั้งกว่าข้อมูลปกติ
+![การกระจายตัวของความยาว Session ระหว่าง Normal (เฉลี่ย 22.0 บรรทัด) และ Anomaly (เฉลี่ย 19.2 บรรทัด) ใน HDFS](../results/figures/04_session_length_normal_vs_anomaly.png){ width=84% }
 
-อย่างไรก็ตาม วิธีการนับความถี่มีข้อจำกัดสำคัญเชิงความปลอดภัยคือ **ไม่รับรู้ลำดับก่อน-หลังของเหตุการณ์ (Order-agnostic)** ตัวอย่างเช่น เหตุการณ์ *"สอดบัตร → ใส่รหัสผ่าน → ถอนเงิน"* กับ *"สอดบัตร → ถอนเงิน → ใส่รหัสผ่าน"* มีเวกเตอร์จำนวนครั้งเหมือนกันทุกประการแต่ความหมายเชิงความปลอดภัยแตกต่างกันอย่างสิ้นเชิง
-
-## 2.4 โครงข่ายประสาทเทียมเชิงลำดับ (LSTM) และสถาปัตยกรรม DeepLog
-
-**Long Short-Term Memory (LSTM)** เป็นสถาปัตยกรรมกลุ่ม Recurrent Neural Network (RNN) ที่มีกลไกประตูควบคุมข้อมูล (Forget Gate, Input Gate และ Output Gate) ช่วยให้จดจำความสัมพันธ์ของเหตุการณ์ตามลำดับเวลาได้ยาวขึ้นโดยลดปัญหา Gradient สูญหาย (Vanishing Gradient) โครงงานนี้ศึกษาการประยุกต์ใช้ LSTM ใน 2 แนวทางที่ต่างกัน:
-
-1. **Supervised Session-level LSTM:** รับลำดับเหตุการณ์ทั้ง Session ผ่านชั้น Embedding และ LSTM แล้วทำนายความน่าจะเป็นของความผิดปกติโดยตรง พร้อมใช้ Loss Function แบบถ่วงน้ำหนัก (`BCEWithLogitsLoss` พร้อมค่า `pos_weight`)
-2. **DeepLog (Du et al., ACM CCS 2017):** ออกแบบมาเพื่อแก้ปัญหาที่ระบบ SOC จริงมักไม่มีฉลากการโจมตี โดยฝึกสอน LSTM ด้วย **ข้อมูลปกติเพียงอย่างเดียว (Normal-only)** ในลักษณะการทำนายเหตุการณ์ถัดไป (Next-Event Prediction) จากหน้าต่างย้อนหลัง $w$ เหตุการณ์ หากเหตุการณ์จริงที่เกิดขึ้นอยู่นอกกลุ่มตัวเลือกที่เป็นไปได้ (Top-$k$ หรือมีความน่าจะเป็นต่ำกว่าเกณฑ์ $\tau$) ระบบจะแจ้งเตือนความผิดปกติทันที ทำให้มีศักยภาพในการตรวจจับภัยคุกคามรูปแบบใหม่ที่ไม่เคยปรากฏในชุดฝึกสอนมาก่อน
-
-## 2.5 Transformer Encoder และความสามารถในการอธิบายผล
-
-**Transformer** (Vaswani et al., NeurIPS 2017) เปลี่ยนจากการอ่านลำดับทีละขั้นตอนแบบ RNN มาใช้กลไก **Multi-Head Self-Attention** ซึ่งช่วยให้ทุกตำแหน่งใน Session สามารถเชื่อมโยงและเปรียบเทียบบริบทกับทุกตำแหน่งอื่นได้พร้อมกันแบบขนาน โดยอาศัย **Positional Encoding** ในการระบุลำดับตำแหน่ง เมื่อเพิ่มโทเคนพิเศษ `<CLS>` ไว้ต้นลำดับ (แนวคิดเดียวกับ BERT และ LogBERT ของ Guo et al., 2021) ค่าน้ำหนัก Attention ที่ `<CLS>` มอบให้แต่ละเหตุการณ์ในชั้นสุดท้ายสามารถนำมาตีความเป็น **Attention Lift** เพื่อชี้เป้าให้นักวิเคราะห์ SOC ทราบว่าบรรทัดใดใน Log มีอิทธิพลต่อการตัดสินใจมากที่สุด
-
-## 2.6 ปัญหา Concept Drift ในการเฝ้าระวังระบบระยะยาว
-
-ในสภาพแวดล้อมปฏิบัติการจริง ซอฟต์แวร์ เฟิร์มแวร์ และรูปแบบงานที่รันบนระบบมีการเปลี่ยนแปลงตามกาลเวลา ส่งผลให้เกิดข้อความ Log รูปแบบใหม่ที่ไม่เคยปรากฏในชุดข้อมูลฝึกสอนในอดีต ปรากฏการณ์นี้เรียกว่า **Concept Drift** หากประเมินแบบจำลองด้วยการสุ่มแบ่งข้อมูล (Random Split) แบบจำลองอาจแอบเห็นรูปแบบจากอนาคตและให้ผลลัพธ์สูงเกินจริง การประเมินแบบเรียงตามลำดับเวลาจริง (Chronological Split) จึงมีความจำเป็นเพื่อสะท้อนความทนทานของแบบจำลองและวางกลยุทธ์การอัปเดตฐานความรู้ (Re-baselining) ในงาน SOC จริง
+**เหตุผลของการเลือกวิธีแบ่งข้อมูลต่างกันระหว่าง 2 ชุด:** บน HDFS แต่ละ `block_id` เป็นงานจัดการไฟล์ที่เป็นอิสระต่อกัน การทำ Stratified Split จึงช่วยรักษาสัดส่วน Anomaly 2.93% ให้เท่ากันทุกชุด ส่วนบน BGL ข้อความ Log ไหลต่อเนื่องยาวนานถึง 7 เดือน หากสุ่มแบ่งข้อมูล (Random Split) หน้าต่างเวลาติดกันของเหตุการณ์ขัดข้องครั้งเดียวกันจะหลุดไปอยู่ทั้ง Train และ Test (Temporal Leakage) จึงต้องแบ่งแบบ **Chronological Split** เพื่อจำลองการใช้งานจริงที่แบบจำลองต้องทำนายเหตุการณ์ในอนาคต
 
 ```{=openxml}
 <w:p><w:r><w:br w:type="page"/></w:r></w:p>
 ```
 
-# บทที่ 3 วิธีดำเนินงานและสถาปัตยกรรมระบบ
+# บทที่ 3 Solution & Method
 
-## 3.1 ภาพรวมกระบวนการทำงาน (End-to-End Pipeline)
+*(ผู้รับผิดชอบเขียนบทนี้: ศิวกร สุภาวงค์ 1660700251)*
 
-กระบวนการทำงานของระบบ **LogSentinel** แบ่งออกเป็น 5 ขั้นตอนต่อเนื่อง โดยกำหนดค่าสุ่มเริ่มต้น `SEED = 42` ทุกขั้นตอนเพื่อความสามารถในการทำซ้ำ (Reproducibility):
+## 3.1 แนวทางแก้ปัญหาและเหตุผล
 
-1. **การสำรวจข้อมูล (EDA):** ตรวจสอบรูปแบบบรรทัด อัตราส่วนระดับ Log สัดส่วนความผิดปกติ และความยาวของ Session
-2. **การแปลง Log และจัดกลุ่ม (Drain3 Parsing & Grouping):** ตัดส่วนหัวและปกปิดตัวแปรผันแปรก่อนแปลงเป็น Event ID (`E1..En`) จากนั้นจัดกลุ่มเป็นลำดับเหตุการณ์
-3. **การแบ่งชุดข้อมูลอย่างยุติธรรม (Data Splitting):** แบ่งเป็น Train 70% / Validation 15% / Test 15% (Stratified สำหรับ HDFS และ Chronological สำหรับ BGL) โดยสร้างพจนานุกรมคำศัพท์และปรับจูนเกณฑ์ตัดสินจากชุด Train/Validation เท่านั้น (ไม่สัมผัสชุด Test ระหว่างพัฒนา)
-4. **การฝึกสอนและเปรียบเทียบ 5 แบบจำลอง:** ครอบคลุม Baseline ML, Supervised DL และ Normal-only DL พร้อมบันทึกไฟล์น้ำหนักใน `checkpoints/` และผลวัดใน `results/metrics/`
-5. **การอธิบายผลและเว็บแอปพลิเคชันต้นแบบ (SOC Prototype):** แยกโค้ดหลังบ้านไว้ในแพ็กเกจ `src/` เชื่อมต่อกับหน้าเว็บ `app/app.py` เพื่อใช้งานจริงในโหมด Hybrid 2-Tier
+เพื่อแก้จุดอ่อนของการเขียนกฎ Regex และข้อจำกัดของแบบจำลองนับความถี่ที่ไม่เข้าใจลำดับเหตุการณ์ โครงงานจึงออกแบบโซลูชันแบบ **สองแนวทางผสานกัน (Dual-Paradigm Hybrid Solution)**:
 
-## 3.2 ชุดข้อมูลและการเตรียมข้อมูล
+1. **แปลงข้อความดิบเป็นเหตุการณ์มาตรฐานด้วย Drain3:** ใช้ต้นไม้ความลึกคงที่ (Fixed-Depth Parse Tree) ร่วมกับ Regex Masking แปลง Log หลายล้านบรรทัดด้วยความเร็ว $O(1)$ ต่อบรรทัด โดยไม่เกิดปัญหาคำศัพท์ระเบิดจาก IP หรือเลขหน่วยความจำ
+2. **ผสาน Supervised Sequence Classification กับ Normal-Only Behavioral Detection:**
+   - **Transformer Encoder** ทำหน้าที่ด่านหลักความแม่นยำสูง (เหมือน Signature-based IDS อัจฉริยะ) ที่เข้าใจบริบททั้ง Session พร้อมชี้บรรทัดต้นตอด้วย `[CLS]` Attention
+   - **DeepLog (Next-Event Prediction)** ทำหน้าที่ด่านเสริมโดยฝึกจาก **Log ปกติเพียงอย่างเดียว** (เหมือน Anomaly-based IDS) เพื่อดักจับรูปแบบที่ไม่เคยมีฉลากการโจมตี (Zero-day) และจับ Session ที่ตายกลางคันผ่านโทเคน `<EOS>`
+3. **รวมศูนย์เป็นเว็บแอป SOC (`Streamlit`) แบบแยกส่วน:** แยกโค้ดหลังบ้านไว้ในแพ็กเกจ `src/` อิสระจากหน้าเว็บ `app/app.py` เพื่อใช้งานได้จริงและพร้อมต่อยอดเชื่อมต่อ API กับระบบ SIEM ในอนาคต
 
-### 3.2.1 ชุดข้อมูลหลัก HDFS_v1
+## 3.2 ขั้นตอนการเตรียมข้อมูล (Data Preprocessing)
 
-จากไฟล์ `HDFS.log` จำนวน 11,175,629 บรรทัด (ไม่พบบรรทัดที่แปลงไม่ได้เลย: 0 บรรทัด) มี Log ระดับ `INFO` 96.75% และ `WARN` 3.25% เมื่อจัดกลุ่มตามหมายเลข `block_id` ได้ทั้งหมด **575,061 sessions** แบ่งเป็น Normal 558,223 sessions (97.07%) และ Anomaly 16,838 sessions (2.93%) ดังแสดงในรูปที่ 3.1 และความยาว Session เฉลี่ยของกลุ่ม Normal อยู่ที่ 22.0 บรรทัด ขณะที่กลุ่ม Anomaly สั้นกว่าอยู่ที่ 19.2 บรรทัด (หลายเคสสิ้นสุดก่อนกำหนดเมื่อเกิดข้อผิดพลาด) ดังแสดงในรูปที่ 3.2
+- **ชุดข้อมูล HDFS (`02_log_parsing.ipynb`):** สกัดส่วน `Content` ด้วย Regex ตัด Date/Time/PID/Component ออก แล้วปกปิดตัวแปรด้วยกฎ Masking 3 ข้อ (`blk_-?\d+` → `<BLK>`, IP/Port → `<IP>`, ตัวเลข → `<NUM>`) ก่อนเข้า `Drain3 TemplateMiner` บันทึกสถานะไว้ที่ `checkpoints/drain3_hdfs.bin` เพื่อใช้ซ้ำแบบ Read-Only ในเว็บแอป จากนั้นจัดกลุ่ม Event ID ตาม `block_id` และตรวจสอบความยาวเทียบกับ `Event_traces.csv` ของ Loghub ได้ความตรงกัน **100.00%**
+- **ชุดข้อมูล BGL (`06_comparison.ipynb` Part B):** เพื่อป้องกัน **Label Leakage** โครงงานตัดคอลัมน์ที่ 1 (ป้ายเฉลย `-` vs รหัส alert) และคอลัมน์ระดับความรุนแรง (`INFO`, `FATAL`, `ERROR`) ทิ้งทั้งหมด ส่งเข้า Drain3 **เฉพาะข้อความเนื้อหา (`Content`)** (จับคู่ครบ 4,747,963 บรรทัด หลุด 0 บรรทัด) พร้อมกฎ Masking สำหรับซูเปอร์คอมพิวเตอร์ (`<NODE>`, `<HEX>`, `<IP>`, `<NUM>`) ได้ 400 templates แล้วตัดหน้าต่างคงที่ 20 บรรทัด (มีบรรทัด alert ≥ 1 → Label = 1)
+- **การสร้างพจนานุกรมคำศัพท์ (Vocabulary Construction):** สร้างพจนานุกรมจากชุด **Train เท่านั้น** (`<PAD>=0`, `<UNK>=1` และ `<CLS>=2` หรือ `<EOS>=2`) เหตุการณ์ที่ไม่เคยพบในชุด Train จะถูกแปลงเป็น `<UNK>` โดยอัตโนมัติ
 
-![สัดส่วนความไม่สมดุลของคลาส Normal (97.07%) เทียบกับ Anomaly (2.93%) ในชุดข้อมูล HDFS](../results/figures/02_label_distribution.png){ width=78% }
+## 3.3 การฝึกสอนแบบจำลอง (Training Setup & Hyperparameters)
 
-![การกระจายตัวของความยาว Session เปรียบเทียบระหว่าง Normal และ Anomaly ในชุดข้อมูล HDFS](../results/figures/04_session_length_normal_vs_anomaly.png){ width=84% }
+ทุกการทดลองกำหนด `SEED = 42` และคัดเลือก Checkpoint จาก epoch ที่ได้ Validation Loss ต่ำสุด พร้อมจูนจุดตัดเกณฑ์ (Threshold) บนชุด Validation เท่านั้น รายละเอียดสรุปในตารางที่ 3.1
 
-การตั้งค่า Drain3 สำหรับ HDFS กำหนดกฎ Masking 3 รายการ ได้แก่ `blk_-?\d+` → `<BLK>`, `(\d{1,3}\.){3}\d{1,3}(:\d+)?` → `<IP>` และ `\b\d+\b` → `<NUM>` ผลลัพธ์ได้แม่แบบเหตุการณ์ทั้งหมด **45 templates (`E1..E45`)** และเมื่อตรวจสอบความถูกต้องเทียบกับ `Event_traces.csv` ของ Loghub พบว่าความยาวของทุก Session ตรงกัน **100.00%** (ไม่พบ Session สูญหายแม้แต่รายการเดียว) จากนั้นแบ่งข้อมูลด้วย `train_test_split(..., stratify=Label)` ได้ Train 402,542 sessions (Anomaly 11,787), Validation 86,259 sessions (Anomaly 2,525) และ Test 86,260 sessions (Anomaly 2,526)
+| แบบจำลอง | Loss Function | Optimizer & LR | Batch Size / Epochs | การจัดการ Imbalance / การเลือก Threshold |
+|---|---|---|---|---|
+| **Logistic Regression** | Logistic Loss (L2) | `lbfgs`, `max_iter=1000` | Full sparse matrix | `class_weight='balanced'` (HDFS th=0.50; BGL Val th=0.960) |
+| **Isolation Forest** | Path-length isolation | 100 trees, `n_jobs=-1` | Full sparse matrix | `contamination` = อัตรา Anomaly ของ Train (0.0293 / 0.0900) |
+| **Supervised LSTM** | `BCEWithLogitsLoss` | Adam (`lr=1e-3`) | Batch 256 / 10 ep (HDFS), 6 ep (BGL) | `pos_weight=33.15` (HDFS) / `10.11` (BGL); เลือก Max Val F1 (0.950 / 0.805) |
+| **DeepLog (+EOS, $\tau$)** | `CrossEntropyLoss` | Adam (`lr=1e-3`) | Batch 512 (HDFS) / 1024 (BGL), 5 ep | ฝึก Normal เท่านั้น; จูน $\tau$ บน Val (`1.88e-4` HDFS, `8.97e-8` BGL) |
+| **Transformer Encoder** | `BCEWithLogitsLoss` | AdamW (`lr=1e-3`, `wd=1e-2`), Grad Clip 1.0 | Batch 256 / 5 ep (HDFS, best ep 4), 6 ep (BGL, best ep 4) | `pos_weight=33.15` / `10.11`; เลือก **Validation Plateau Center** (0.728 / 0.733) |
 
-### 3.2.2 ชุดข้อมูลเสริม BGL (BlueGene/L Supercomputer)
-
-ไฟล์ `BGL.log` ประกอบด้วยข้อมูลจำนวน 4,747,963 บรรทัด (บรรทัดแจ้งเตือน 348,460 บรรทัด หรือ 7.34%) ซึ่งมีโครงสร้างต่างจาก HDFS อย่างมีนัยสำคัญ โครงงานจึงออกแบบขั้นตอนเตรียมข้อมูลเพื่อป้องกันการรั่วไหลของข้อมูล (Data Leakage) ดังนี้
-
-1. **ป้องกัน Label Leakage:** คอลัมน์แรกของ BGL คือป้ายเฉลย (`-` = ปกติ, อื่นๆ เช่น `KERNDTLB`, `APPREAD` = แจ้งเตือน) รวมถึงคอลัมน์ระดับความรุนแรง (`INFO`, `FATAL`, `ERROR`) จึงใช้ Regular Expression ตัดส่วนหัวทั้งหมดออกและส่งเข้า Drain3 **เฉพาะข้อความเนื้อหา (`Content`)** (จับคู่ครบ 4,747,963 บรรทัด หลุด 0 บรรทัด; บรรทัดว่าง 34,470 บรรทัดแทนด้วย `<EMPTY>`)
-2. **Masking เฉพาะระบบซูเปอร์คอมพิวเตอร์:** แทนค่าชื่อโหนด (`R\d{2}-M\d-...` → `<NODE>`), เลขฐานสิบหกและ Register Dump (`<HEX>`), IP (`<IP>`) และตัวเลข (`<NUM>`) ได้ทั้งหมด **400 templates**
-3. **การตัดหน้าต่างคงที่ (Fixed Windowing):** เนื่องจาก BGL ไม่มี Session ID จึงจัดกลุ่มทุก 20 บรรทัดติดกันเป็น 1 หน้าต่าง ได้ **237,398 windows** โดยกำหนดว่าหากมีบรรทัดแจ้งเตือน ≥ 1 บรรทัด หน้าต่างนั้นคือ `Anomaly = 1` (8.53%)
-4. **การแบ่งตามลำดับเวลาจริง (Chronological Split 70/15/15):** ป้องกัน Temporal Leakage โดยแบ่งเป็น Train 166,178 windows (Anomaly 9.00%), Validation 35,610 windows (Anomaly 6.48%) และ Test 35,610 windows (Anomaly 8.44%)
-
-## 3.3 การออกแบบแบบจำลองและการปรับจูนเกณฑ์ตัดสิน
-
-รายละเอียดสถาปัตยกรรมและไฮเปอร์พารามิเตอร์ของแบบจำลองทั้ง 5 ตัวสรุปไว้ในตารางที่ 3.1
-
-| แบบจำลอง | แนวทางการเรียนรู้ | สถาปัตยกรรม / การตั้งค่าหลัก | การจัดการ Imbalance / เกณฑ์ตัดสิน (เลือกจาก Validation) |
-|---|---|---|---|
-| **Isolation Forest** | Unsupervised | `CountVectorizer` + 100 trees, `contamination` = อัตรา Anomaly ใน Train | ใช้คะแนน `-score_samples` จัดอันดับความผิดปกติ |
-| **Logistic Regression** | Supervised | `CountVectorizer` + `max_iter=1000` | `class_weight='balanced'` (HDFS th=0.50; BGL จูน th=0.960) |
-| **Supervised Session LSTM** | Supervised | Embedding(32) → 2-layer LSTM(64, dropout 0.2) → Linear(1) (59,937 params) | `BCEWithLogitsLoss(pos_weight=33.15` HDFS / `10.11` BGL); จูน Max Val F1 (HDFS th=0.950, BGL th=0.805) |
-| **DeepLog (Next-Event)** | Normal-only | Embedding(32) → 2-layer LSTM(64, dropout 0.2) → Linear(Vocab), window $w=10$ | ฝึกจาก Normal เท่านั้น; HDFS ใช้ `<EOS>` + Prob. Threshold $\tau = 1.88 \times 10^{-4}$; BGL ใช้ `use_eos=False` (หน้าต่างคงที่ 20 บรรทัด) $\tau = 8.97 \times 10^{-8}$ |
-| **Transformer Encoder** | Supervised | Embedding(64) + Sinusoidal PE + 2 Layers × 4 Heads (`ff_dim=128`, dropout 0.1) + `<CLS>` pooling (70,081 params) | `BCEWithLogitsLoss(pos_weight)` + AdamW + Grad Clip 1.0; เลือก **Validation Plateau Center** ภายในระยะ 0.01 จากค่าสูงสุด (HDFS th=0.728, BGL th=0.733) |
-
-**เหตุผลของกฎ Plateau Center Threshold (สำหรับ Transformer):** บนชุด Validation ของ HDFS พบว่าช่วง Threshold 0.465–0.990 ให้ค่า F1 ใกล้เคียงค่าสูงสุดในระยะ ±0.01 ทั้งหมด แต่จุดสูงสุดเดี่ยว (0.99) อยู่ที่ขอบกริดซึ่งเสี่ยงต่อการปล่อย Anomaly หลุดเมื่อคะแนนขยับเล็กน้อย การเลือกจุดกึ่งกลางของช่วงราบ (**0.728**) จึงช่วยรักษาความเสถียรและให้ความสำคัญกับ Recall ตามหลักการของ SOC
-
-## 3.4 กลไกการอธิบายผลระดับเหตุการณ์ (Event-Level Explainability)
-
-โครงงานออกแบบกลไกการอธิบายผล 2 รูปแบบที่บรรจุอยู่ในโมดูล `src/models/explainer.py`:
-
-1. **Transformer `[CLS]` Attention Lift:** ดึงค่าน้ำหนัก Attention ของโทเคน `<CLS>` ที่มีต่อแต่ละเหตุการณ์ในชั้น Encoder สุดท้าย (เฉลี่ยทั้ง 4 Heads และปรับมาตรฐานให้ผลรวมเท่ากับ 1) แล้วคูณด้วยความยาวของ Session ($\text{Lift}_i = w_i \times L$) ค่า Lift มากกว่า 1.0× หมายถึงโมเดลเพ่งเล็งเหตุการณ์นั้นมากกว่าค่าเฉลี่ย และแสดงควบคู่กับข้อความแม่แบบจาก Drain3
-2. **DeepLog Step-by-Step Surprise:** สำหรับแต่ละตำแหน่งใน Session คำนวณค่าความน่าจะเป็นของเหตุการณ์ที่เกิดจริง $P(e_t \mid e_{t-w \dots t-1})$ พร้อมค่าความประหลาดใจ $-\log_{10} P$ เทียบกับเกณฑ์ $\tau$ และดึง **Top-3 เหตุการณ์ที่แบบจำลองคาดว่าควรจะเกิดขึ้นแทน** เพื่อช่วยนักวิเคราะห์เข้าใจทันทีว่าเหตุใดก้าวนั้นจึงผิดปกติ
-
-## 3.5 สถาปัตยกรรมเว็บแอปพลิเคชันต้นแบบ SOC (`Streamlit`)
-
-เพื่อรองรับการสาธิตและปูทางสู่การใช้งานจริง โครงงานแยกส่วนประมวลผล AI ออกจากส่วนติดต่อผู้ใช้อย่างชัดเจน:
-
-- **ชั้นหลังบ้าน (`src/`):** ประกอบด้วย `src/data/log_parser.py` (โหลดไฟล์ `drain3_*.bin` แบบ Read-Only ผ่านสำเนาชั่วคราวเพื่อไม่ให้ไฟล์ต้นฉบับเสียหาย), `src/models/networks.py`, `src/models/loaders.py` (ปรับสเกลคะแนนทุกโมเดลให้ค่าสูงหมายถึงความน่าสงสัยสูงเหมือนกัน) และ `src/models/explainer.py`
-- **ชั้นหน้าเว็บ (`app/app.py` และ `app/components/visuals.py`):** พัฒนาด้วย Streamlit ร่วมกับ `@st.cache_resource` เพื่อแคชโมเดลในหน่วยความจำ และใช้ Matplotlib `Figure` (Agg Backend) แบบ Thread-safe พร้อม `html.escape()` ป้องกันแท็ก `<BLK>`, `<HEX>`, `<EOS>` สูญหาย รองรับ 3 ช่องทางนำเข้าข้อมูล (ชุดตัวอย่างจริง 1-Click, อัปโหลด `.log`/`.csv`, วางข้อความดิบ) และจัดระดับการแจ้งเตือนในโหมด **Hybrid 2-Tier SOC** ออกเป็น 4 ระดับ ได้แก่ **CRITICAL** (ยืนยันตรงกันทั้งสองด่าน), **HIGH** (Transformer ยืนยัน), **MEDIUM** (DeepLog พบพฤติกรรมแปลกใหม่/Drift) และ **NORMAL**
+**การออกแบบกฎ Validation Plateau Center (สำหรับ Transformer):** แทนการเลือกจุดสูงสุดเดี่ยวที่ขอบกริด (`0.99` ซึ่งเสี่ยงปล่อย Anomaly ที่คะแนนต่ำกว่า 0.99 หลุดรอด) โครงงานหาช่วง Threshold ต่อเนื่องที่กว้างที่สุดซึ่งให้ Validation F1 อยู่ภายในระยะ 0.01 จากค่าสูงสุด (บน HDFS คือช่วง `0.465–0.990`) แล้วเลือกจุดกึ่งกลาง (`0.728`) เพื่อสร้างระยะปลอดภัย (Margin) และคงค่า Recall สูงสุดตามหลัก SOC
 
 ```{=openxml}
 <w:p><w:r><w:br w:type="page"/></w:r></w:p>
 ```
 
-# บทที่ 4 ผลการทดลองและวิเคราะห์ผล
+# บทที่ 4 Model Architecture
 
-## 4.1 ผลการเปรียบเทียบทั้ง 5 แบบจำลองบนชุดข้อมูล HDFS
+*(ผู้รับผิดชอบเขียนบทนี้: ศิวกร สุภาวงค์ 1660700251 — ส่วนเน้นพิเศษที่ 1)*
 
-การประเมินผลทั้งหมดดำเนินการบนชุดทดสอบ HDFS ชุดเดียวกันจำนวน **86,260 sessions** (Normal 83,734 sessions, Anomaly 2,526 sessions) โดยทุกโมเดลใช้จุดตัดเกณฑ์ที่กำหนดไว้ล่วงหน้าจากชุด Validation ผลลัพธ์แสดงในตารางที่ 4.1
+โครงงานพัฒนาสถาปัตยกรรมโครงข่ายประสาทเทียมเชิงลึกหลัก 3 รูปแบบในโมดูล `src/models/networks.py` เพื่อให้สอดคล้องกับโจทย์ที่ต่างกันทั้งด้านความแม่นยำ ความสามารถในการอธิบายผล และการตรวจจับแบบไม่ใช้ฉลากการโจมตี
 
-| แบบจำลอง | F1-Score | Precision | Recall | PR-AUC | FN | FP | ms/1k |
-|----------------------|------:|-------:|------:|------:|----:|----:|----:|
-| **Transformer Encoder** | **99.04%** | **98.13%** | 99.96% | **99.97%** | 1 | **48** | 98 |
-| **Supervised LSTM** | 98.71% | 97.64% | 99.80% | 99.96% | 5 | 61 | 32 |
-| **Logistic Regression** | 98.02% | 96.12% | **100.00%** | 97.69% | **0** | 102 | **7** |
-| **DeepLog (+EOS, tau)** | 92.78% | 95.94% | 89.83% | 98.42% | 257 | 96 | 175 |
-| **Isolation Forest** | 63.69% | 64.74% | 62.67% | 73.36% | 943 | 862 | 9 |
+## 4.1 สถาปัตยกรรมหลัก: Transformer Encoder (`TransformerClassifier`)
 
-ตารางที่ 4.1ข สรุปคุณลักษณะเชิงปฏิบัติการของแต่ละแบบจำลองในมุมมอง SOC:
+รูปที่ 4.1 แสดงแผนผังโครงสร้างและมิติของ Tensor ในแบบจำลอง `TransformerClassifier` ซึ่งมีจำนวนพารามิเตอร์ที่ฝึกสอนได้ทั้งหมด **70,081 พารามิเตอร์** (สำหรับ HDFS Vocab = 48)
 
-| แบบจำลอง | แนวทางการเรียนรู้ | ความต้องการ Label การโจมตี | ความสามารถในการอธิบายผล |
-|---|---|---|---|
-| **Transformer Encoder** | Supervised | ต้องมี | ระดับเหตุการณ์ (`[CLS]` Attention Lift) |
-| **Supervised LSTM** | Supervised | ต้องมี | ไม่มี (Black Box) |
-| **Logistic Regression** | Supervised | ต้องมี | ระดับประเภทเหตุการณ์ (Weights/Coefficients) |
-| **DeepLog (+EOS, tau)** | Normal-only | **ไม่ต้องมี** | ระดับเหตุการณ์ ($P < \tau$ และ `<EOS>`) |
-| **Isolation Forest** | Unsupervised | ไม่ต้องมี | ต่ำ |
+![แผนผังสถาปัตยกรรม Transformer Encoder ของระบบ LogSentinel พร้อมมิติข้อมูลและจำนวนพารามิเตอร์แต่ละชั้น (รวม 70,081 พารามิเตอร์)](../docs/figures/arch_01_transformer_encoder.png){ width=96% }
 
-![เส้นโค้ง Precision-Recall ของทั้ง 5 แบบจำลองบนชุดทดสอบ HDFS (ซ้าย: ภาพรวมเต็ม, ขวา: ขยายมุมขวาบนช่วง 0.85–1.0)](../results/figures/14_comparison_pr_curves.png){ width=94% }
+### หน้าที่ของแต่ละส่วนประกอบใน Transformer Encoder
+1. **Input Tokenization + `<CLS>` Token:** เติมโทเคนพิเศษ `<CLS>` (`id = 2`) ไว้ตำแหน่งแรกสุดของทุก Session (`[<CLS>, E1, ..., E_L]`, จำกัดความยาวสูงสุด `max_len = 64` บน HDFS ซึ่งครอบคลุม 99.99% ของ Session และ `20` บน BGL) โทเคน `<CLS>` ทำหน้าที่เป็นตัวแทนสรุปบริบททั้ง Session (เปรียบเหมือนหัวหน้ากะ SOC ที่อ่านบันทึกทุกบรรทัดก่อนออกคำตัดสิน)
+2. **Event Embedding Layer (`nn.Embedding(48, 64)`):** แปลงรหัส Event ID ให้เป็นเวกเตอร์ความหมายต่อเนื่องขนาด `d_model = 64` คูณด้วย $\sqrt{d_{\text{model}}} = 8$ และตรึง `<PAD>` (`padding_idx = 0`) เป็นเวกเตอร์ศูนย์
+3. **Sinusoidal Positional Encoding:** บวกสัญญาณคลื่นไซน์และโคไซน์แบบคงที่ (0 พารามิเตอร์ฝึกสอน) เข้ากับ Embedding เพื่อให้โมเดลรับรู้ลำดับก่อน-หลังของเหตุการณ์แม้ประมวลผลแบบขนานทั้งหมดพร้อมกัน
+4. **Transformer Encoder Block (ซ้อนกัน 2 ชั้น):** แต่ละชั้นประกอบด้วย
+   - **Multi-Head Self-Attention (4 Heads, $d_k = 16$ ต่อหัว):** เปิดให้ทุก Event แลกเปลี่ยนข้อมูลกับทุก Event อื่นใน Session โดยใช้ `key_padding_mask` ปิดกั้นไม่ให้มอง `<PAD>` พร้อมคืนค่าเมทริกซ์ Attention `(B, 4, L+1, L+1)` สำหรับสร้างคำอธิบาย
+   - **Residual Connection + LayerNorm (2 จุดต่อชั้น):** ป้องกัน Gradient สูญหายและทำให้การฝึกเสถียร
+   - **Position-wise Feed-Forward Network (`64 -> 128 -> 64` + GELU + Dropout 0.1):** แปลงคุณลักษณะเชิงไม่เชิงเส้นในแต่ละตำแหน่ง
+5. **`[CLS]` Classification Head (`Linear(64, 1)`):** ดึงเวกเตอร์ผลลัพธ์เฉพาะตำแหน่งที่ 0 (`x[:, 0]`) ผ่านชั้นเชิงเส้นและ Sigmoid เพื่อคืนความน่าจะเป็น `P(Anomaly)`
 
-![การเปรียบเทียบความผิดพลาดในมุมมอง SOC ระหว่างจำนวนเคสที่หลุดรอด (FN) และจำนวนการแจ้งเตือนผิดพลาด (FP) บนชุดทดสอบ HDFS](../results/figures/15_comparison_soc_errors.png){ width=94% }
+### ตารางแจกแจงจำนวนพารามิเตอร์ของ Transformer Encoder (HDFS, V = 48)
 
-**ข้อค้นพบสำคัญจากตารางที่ 4.1 และรูปที่ 4.1–4.2:**
+| ส่วนประกอบ (Layer) | มิติขาเข้า -> ขาออก | สูตรคำนวณพารามิเตอร์ | จำนวนพารามิเตอร์ |
+|---|---|---|---:|
+| `Event Embedding` | `(B, L+1)` -> `(B, L+1, 64)` | `48 x 64` | 3,072 |
+| `Sinusoidal Positional Encoding` | `(B, L+1, 64)` -> `(B, L+1, 64)` | Fixed buffer (non-trainable) | 0 |
+| `EncoderBlock` (ต่อ 1 ชั้น): `MultiheadAttention` | `d=64, 4 heads` | `Q,K,V (3x64x64+192) + Out (64x64+64)` | 16,640 |
+| `EncoderBlock` (ต่อ 1 ชั้น): `Feed-Forward (FFN)` | `64 -> 128 -> 64` | `(64x128+128) + (128x64+64)` | 16,576 |
+| `EncoderBlock` (ต่อ 1 ชั้น): `2 x LayerNorm` | `d=64` | `2 x (64 + 64)` | 256 |
+| **รวม 2 Encoder Blocks (`2 x 33,472`)** | **2 Layers** | **`2 x (16,640 + 16,576 + 256)`** | **66,944** |
+| `Classifier Head (Linear)` | `64 -> 1` | `64 x 1 + 1` | 65 |
+| **รวมทั้งหมด (`TransformerClassifier`)** | | | **70,081** |
 
-1. **Transformer Encoder ให้ผลดีที่สุดโดยรวม:** ทำคะแนน F1-Score ได้ **99.04%** (สูงกว่าเป้าหมาย 80% ถึง +19.04%) ปล่อยให้เหตุผิดปกติหลุดรอดเพียง **1 เคส** จาก 2,526 เคส และลดการแจ้งเตือนผิดพลาดเหลือเพียง **48 เคส** (ลดลงมากกว่าครึ่งเมื่อเทียบกับ Logistic Regression ที่มี 102 เคส) ดังเห็นได้จากมุมขวาบนของรูปที่ 4.1 ว่าในช่วง Recall สูงกว่า 0.98 ซึ่งเป็นย่านการทำงานจริงของ SOC โมเดล Transformer รักษา Precision ได้ดีกว่าทุกโมเดล
-2. **ข้อได้เปรียบที่แท้จริงของ Deep Learning บน HDFS:** Logistic Regression ทำคะแนนได้สูงถึง 98.02% (ไม่หลุดเลย) เนื่องจากบน HDFS การปรากฏของเหตุการณ์ผิดปกติบางประเภทแยกแยะได้มากอยู่แล้ว ข้อได้เปรียบที่ชัดเจนของ Deep Learning จึงไม่ได้อยู่ที่ตัวเลข F1 เพียงอย่างเดียว แต่อยู่ที่ **การลด Alert Fatigue ลงกว่า 50%, ความสามารถในการอธิบายผลระดับบรรทัดของ Transformer และความสามารถในการทำงานโดยไม่ต้องใช้ฉลากการโจมตีของ DeepLog**
-3. **DeepLog เหนือกว่า Isolation Forest อย่างขาดลอยในกลุ่มไม่ใช้ฉลาก:** แม้จะฝึกด้วยข้อมูลปกติเพียงอย่างเดียว DeepLog ทำ F1-Score ได้ถึง **92.78%** (PR-AUC 98.42%) เทียบกับ Isolation Forest ที่ได้เพียง 63.69% และทุกโมเดลมีความเร็วในการประมวลผลต่ำกว่า 0.2 วินาทีต่อ 1,000 sessions บน CPU ซึ่งเพียงพอสำหรับการใช้งานในระบบ SOC
+## 4.2 สถาปัตยกรรมเชิงลำดับ RNN: Supervised LSTM และ Pure DeepLog
 
-## 4.2 การวิเคราะห์การปรับปรุง DeepLog (Ablation Study)
+รูปที่ 4.2 แสดงโครงสร้างเปรียบเทียบระหว่าง `SessionLSTM`, `DeepLogLSTM` และการเชื่อมต่อเข้าสู่ระบบคัดกรอง **Hybrid 2-Tier SOC**
 
-ในการทดลองรอบแรกตามกติกาต้นฉบับของ DeepLog (Top-$k$, $k=5$, $w=10$) พบว่าได้ F1-Score เพียง **67.93%** (Recall 54.43%) และการเพิ่มข้อมูลฝึกสอนอย่างเดียวไม่ช่วยให้ดีขึ้น ทีมงานจึงวิเคราะห์สาเหตุเชิงลึกและพบปัญหาที่กฎการตัดสิน 2 ประการ ได้แก่
+![แผนผังเปรียบเทียบสถาปัตยกรรม Supervised Session LSTM (59,937 พารามิเตอร์), Pure DeepLog Next-Event LSTM (63,024 พารามิเตอร์) และการผสานเป็น Hybrid 2-Tier SOC](../docs/figures/arch_02_lstm_vs_deeplog_hybrid.png){ width=96% }
 
-1. **ขาดโทเคนสิ้นสุด Session (`<EOS>`):** Session ที่ผิดปกติจำนวนมากเกิดจากการทำงานตายกลางคัน (Early Termination) โดยมีเพียงเหตุการณ์ปกติสั้นๆ เช่น `E1 E2` เมื่อไม่มี `<EOS>` โมเดลจึงไม่มีโอกาสลงโทษการจบก่อนกำหนด
-2. **ข้อจำกัดของลำดับ Top-$k$ แบบไม่ต่อเนื่อง:** หลังเหตุการณ์ที่เป็นไปได้หลัก 2–3 อันดับแรก อันดับที่ 4–5 มักมีความน่าจะเป็นใกล้ศูนย์และเปลี่ยนแปลงสุ่มได้ง่าย ทำให้ค่า Recall ตกลงเมื่อเพิ่มค่า $k$
+### ตารางเปรียบเทียบโครงสร้างและจำนวนพารามิเตอร์ของ 3 สถาปัตยกรรม Deep Learning (HDFS)
 
-การทดลองแยกองค์ประกอบ (Ablation Study บน CPU 25,000 sessions × 5 epochs) และการฝึกสอนเต็มชุดข้อมูลบน GPU A100 (390,755 normal sessions) แสดงผลดังตารางที่ 4.2 และรูปที่ 4.3–4.4
+| สถาปัตยกรรม | Embedding | Core Layers | Output Head | จำนวนพารามิเตอร์รวม |
+|---|---|---|---|---:|
+| **Supervised Session LSTM** (`SessionLSTM`) | `Embedding(47, 32)` (1,504) | 2-Layer LSTM `h=64` + `pack_padded_sequence` (25,088 + 33,280) | `Linear(64 -> 1)` (65) | **59,937** |
+| **Pure DeepLog** (`DeepLogLSTM`, `+EOS`) | `Embedding(48, 32)` (1,536) | 2-Layer LSTM `h=64`, sliding window $w=10$ (58,368) | `Linear(64 -> 48)` (3,120) | **63,024** |
+| **Transformer Encoder** (`TransformerClassifier`) | `Embedding(48, 64)` (3,072) | 2 Encoder Blocks × 4 Heads, `ff_dim=128` (66,944) | `Linear(64 -> 1)` จาก `[CLS]` (65) | **70,081** |
 
-| รูปแบบการทดลอง DeepLog | ข้อมูลฝึกสอน (Normal) | กฎการตัดสิน | Precision | Recall | F1-Score |
-|---|---|---|---:|---:|---:|
-| Baseline Original (Top-$k$, $k=5$) | 25,000 sessions (CPU) | Top-$k$ | 86.77% | 56.85% | 68.69% |
-| Baseline Original (A100 run) | 44,703 sessions (A100) | Top-$k$ | 90.34% | 54.43% | 67.93% |
-| + Probability Threshold ($\tau$) | 25,000 sessions (CPU) | $P < \tau$ | — | — | 81.68% |
-| + `<EOS>` Token | 25,000 sessions (CPU) | Top-$k$ + `<EOS>` | — | — | 83.87% |
-| + `<EOS>` + Probability Threshold | 25,000 sessions (CPU) | $P < \tau$ + `<EOS>` | — | — | 91.34% |
-| **+ `<EOS>` + Prob. Threshold (Full)** | **390,755 sessions (A100)** | **$P < 1.88 \times 10^{-4}$ + `<EOS>`** | **95.94%** | **89.83%** | **92.78%** |
+- **หน้าที่ของ LSTM Gates ใน `SessionLSTM` และ `DeepLogLSTM`:** กลไก Forget Gate, Input Gate และ Output Gate ช่วยควบคุมการจดจำและลืมสถานะในหน่วยความจำ ($c_t, h_t$) ตลอดลำดับ Log โดย `SessionLSTM` ใช้ `pack_padded_sequence` เพื่อข้าม `<PAD>` แล้วดึงสถานะสุดท้าย $h_T$ ไปจำแนกทั้ง Session ส่วน `DeepLogLSTM` ใช้ `Linear(64 -> Vocab)` + Softmax ทำนายความน่าจะเป็นของเหตุการณ์ถัดไป $P(e_t \mid e_{t-10 \dots t-1})$ และแปลงเป็นคะแนนความผิดปกติระดับ Session ด้วย $-\ln(\min_t P(e_t) + 10^{-12})$
 
-![การปรับจูนเกณฑ์ความน่าจะเป็น (tau) บนชุด Validation ของ DeepLog (+EOS) เทียบกับจุดดีที่สุดของวิธี Top-k](../results/figures/08_deeplog_val_tau_tuning_eos_prob.png){ width=82% }
+## 4.3 เหตุผลที่เลือกสถาปัตยกรรมเหล่านี้
 
-![Confusion Matrix ของ DeepLog ฉบับปรับปรุง (+EOS + Probability Threshold) บนชุดทดสอบ HDFS](../results/figures/08_confusion_matrix_deeplog_eos_prob.png){ width=60% }
+1. **เหตุผลที่เลือก Transformer Encoder เป็นแบบจำลองหลัก:** (ก) กลไก Self-Attention เชื่อมโยงเหตุการณ์ต้นและท้าย Session ได้โดยตรงใน 1 ก้าวโดยไม่เสื่อมสภาพตามระยะทางเหมือน RNN (ข) ประมวลผลทุกตำแหน่งแบบขนานได้รวดเร็วด้วยพารามิเตอร์ขนาดกะทัดรัดเพียง 70k (ทำงานบน CPU ได้ < 0.1 วินาทีต่อ 1,000 sessions) และ (ค) ค่าน้ำหนัก Attention ของ `<CLS>` มอบ **Explainability ระดับบรรทัด** ที่จำเป็นอย่างยิ่งสำหรับนักวิเคราะห์ SOC
+2. **เหตุผลที่เลือก DeepLog เป็นแบบจำลองเสริม (และผสานเป็น Hybrid 2-Tier):** ในโลกความเป็นจริงขององค์กร ระบบใหม่จำนวนมากไม่มีฉลากการโจมตี (`Anomaly = 1`) ให้ฝึกสอน สถาปัตยกรรม Next-Event LSTM ของ DeepLog ที่เรียนรู้เฉพาะพฤติกรรมปกติจึงช่วยอุดช่องโหว่ในการดักจับเหตุการณ์ที่ไม่เคยเห็นมาก่อน (`<UNK>` / Zero-day) และ Session ที่จบก่อนกำหนด (`<EOS>`)
+3. **เหตุผลที่มี Supervised LSTM:** ใช้เป็นตัวแทนสถาปัตยกรรม RNN แบบมีผู้สอนเพื่อเปรียบเทียบให้เห็นชัดเจนถึงข้อได้เปรียบของ Self-Attention เหนือ Recurrent State ทั้งด้านการลด False Alarm และความสามารถในการอธิบายผล
 
-## 4.3 การวิเคราะห์ Transformer Encoder และความสามารถในการอธิบายผล
+```{=openxml}
+<w:p><w:r><w:br w:type="page"/></w:r></w:p>
+```
 
-รูปที่ 4.5 แสดง Confusion Matrix ของ Transformer Encoder บนชุดทดสอบ HDFS (TN = 83,686, FP = 48, FN = 1, TP = 2,525) เพื่อตรวจสอบความน่าเชื่อถือของเหตุผลเบื้องหลังคำทำนาย โครงงานได้วิเคราะห์ค่าน้ำหนัก `[CLS]` Attention ใน 3 ระดับ ได้แก่ การทบทวนเคสรายกรณี (Post-Incident Review), ค่าเฉลี่ย Attention Lift ทั้งชุดทดสอบ และการแยกมุมมองของ Attention Heads ทั้ง 4 หัว ดังรูปที่ 4.6–4.8
+# บทที่ 5 Result
 
-![Confusion Matrix ของ Transformer Encoder (threshold = 0.728) บนชุดทดสอบ HDFS](../results/figures/10_transformer_confusion_matrix.png){ width=56% }
+*(ผู้รับผิดชอบเขียนบทนี้: นิธิสิทธิ์ เสนาหาญ 1660701317)*
 
-![ตัวอย่าง `[CLS]` Attention Heatmap ใน 4 กรณีศึกษา: True Positive, False Negative, False Positive และ True Negative](../results/figures/11_transformer_attention_examples.png){ width=92% }
+## 5.1 กราฟ Loss ระหว่างการฝึกสอน (Training & Validation Curves)
 
-![ค่าเฉลี่ย Attention Lift แยกตามประเภทเหตุการณ์ระหว่าง Session ปกติ (สีน้ำเงิน) และผิดปกติ (สีแดง) บนชุดทดสอบ HDFS](../results/figures/12_transformer_attention_by_event.png){ width=92% }
+แบบจำลอง Deep Learning ทั้ง 3 รูปแบบลู่เข้าอย่างรวดเร็วและเสถียรโดยไม่เกิดอาการ Overfitting รุนแรง ดังแสดงในรูปที่ 5.1–5.3
 
-![แผนที่ความร้อนของ Self-Attention แยกตามทั้ง 4 Heads ในชั้นสุดท้ายของ Transformer สำหรับเคส True Positive](../results/figures/13_transformer_attention_heads.png){ width=88% }
+- **Transformer Encoder (รูปที่ 5.1):** Weighted BCE Loss ของ Train ลดจาก `0.055` เหลือ `0.010` ภายใน 5 epochs โดยได้ Validation Loss ต่ำสุดที่ **Epoch 4** (ซึ่งถูกโหลดกลับมาเป็นโมเดลสุดท้าย)
+- **Supervised Session LSTM (รูปที่ 5.2):** Weighted BCE Loss ลดลงอย่างรวดเร็วตั้งแต่ Epoch 1 และคงที่ต่ำกว่า `0.01` ตลอดช่วง Epoch 2–10
+- **DeepLog Next-Event (`+EOS`, รูปที่ 5.3):** Next-Event Cross-Entropy Loss บน Normal sessions ทั้ง 390,755 sessions ลดลงต่อเนื่องจาก `0.266` เหลือ `0.238` พร้อมกราฟการจูนค่า Probability Threshold $\tau = 1.88 \times 10^{-4}$ บนชุด Validation (รูปที่ 5.4) ที่ให้คะแนนสูงกว่าวิธี Top-$k$ ต้นฉบับอย่างชัดเจน
 
-**ผลการวิเคราะห์เชิงลึกจาก Attention Explainability:**
+![กราฟ Training และ Validation Weighted BCE Loss ของ Transformer Encoder บน HDFS (ดีที่สุดที่ Epoch 4)](../results/figures/09_transformer_training_loss.png){ width=80% }
 
-- **การทบทวน 4 กรณี (รูปที่ 4.6):** ในเคส True Positive (คะแนน 1.000) โมเดลให้น้ำหนักสูงสุดที่ `E33` (*Unexpected error trying to delete block — BlockInfo not found*, Lift 7.4×) ซึ่งตรงกับต้นตอข้อผิดพลาดจริงใน Log สำหรับเคส False Negative เพียง 1 เคสในชุดทดสอบ (คะแนน 0.649 ใกล้เกณฑ์ 0.728) เป็น Session ยาว 43 เหตุการณ์ที่มีการโอนย้ายบล็อกหลายรอบ ส่วนเคส True Negative (คะแนน 0.000) โมเดลตรวจสอบเหตุการณ์ยืนยันความสำเร็จ (`E5: blockMap updated`, `E4: Received block`) คล้ายนักวิเคราะห์ที่ตรวจเช็กความครบถ้วนของ Handshake
-- **ความสอดคล้องเชิงโดเมน (รูปที่ 4.7):** เหตุการณ์ที่ได้รับ Attention Lift สูงสุดในกลุ่ม Anomaly ล้วนเป็นข้อผิดพลาดเชิงระบบที่สมเหตุสมผล ได้แก่ `E34` (addStoredBlock ที่ไม่มีเจ้าของ, 15.6×), `E21` (Redundant addStoredBlock, 14.6×), `E33` (BlockInfo not found, 7.4×), `E18` (empty packet) และ `E16` (writeBlock IOException) ทั้งนี้ `E34` และ `E33` ยังได้รับความสนใจสูงใน Session ปกติบางกรณีด้วย จึงยืนยันหลักการสำคัญว่า **Attention ทำหน้าที่เป็น "ตัวชี้เบาะแส" เพื่อช่วยสืบสวน ไม่ใช่หลักฐานชี้ขาดโดยลำพัง**
-- **ความเชี่ยวชาญเฉพาะด้านของ Multi-Head (รูปที่ 4.8):** Head 2 และ Head 3 ทำหน้าที่คล้ายตัวตรวจจับข้อผิดพลาดโดยเพ่งเล็งไปที่ `E33` เกือบทุกตำแหน่ง, Head 1 เปรียบเทียบระหว่างเหตุการณ์สำเร็จ (`E5`) กับความล้มเหลว (`E33`) ขณะที่ Head 4 ตรวจสอบโครงสร้างการทำสำเนาข้อมูล (`E3`/`E5`)
+![กราฟ Training และ Validation Weighted BCE Loss ของ Supervised Session LSTM บน HDFS](../results/figures/05_lstm_training_loss.png){ width=80% }
 
-## 4.4 ผลการทดสอบข้ามระบบบนชุดข้อมูล BGL และปรากฏการณ์ Concept Drift
+![กราฟ Next-Event Cross-Entropy Training Loss ของ DeepLog (+EOS) บน Normal Sessions ทั้งหมด 390,755 sessions](../results/figures/07_deeplog_training_loss_eos_prob.png){ width=78% }
 
-เมื่อนำ Pipeline เดียวกันไปทดสอบกับข้อมูลซูเปอร์คอมพิวเตอร์ **BGL** แบบแบ่งตามลำดับเวลาจริง (Chronological 70/15/15) พบข้อค้นพบที่มีคุณค่าสูงต่อการประยุกต์ใช้ในงาน SOC จริง โดยเปรียบเทียบระหว่างช่วงเวลาที่ระบบมีเสถียรภาพ (`Validation` — พบคำศัพท์ใหม่เพียง **3.02%**) กับช่วงเวลาอนาคตท้ายปี (`Test` — เกิดการอัปเดตเฟิร์มแวร์และงานชุดใหม่จนคำศัพท์ที่ไม่เคยพบในอดีตพุ่งขึ้นเป็น **61.06%** ปรากฏใน 63.47% ของหน้าต่างปกติ และ 82.27% ของหน้าต่างผิดปกติ) ผลลัพธ์แสดงในตารางที่ 4.3 และรูปที่ 4.9–4.10
+![การจูนเกณฑ์ Probability Threshold (tau) บนชุด Validation ของ DeepLog (+EOS) เทียบกับจุดดีที่สุดของ Top-k](../results/figures/08_deeplog_val_tau_tuning_eos_prob.png){ width=78% }
 
-| แบบจำลอง | Val F1 | Test F1 | Prec. | Recall | PR-AUC | FN / FP |
+## 5.2 ตารางผลลัพธ์หลักและ Confusion Matrix
+
+ตารางที่ 5.1 แสดงผลลัพธ์ของทั้ง 5 แบบจำลองบนชุดทดสอบ HDFS (`86,260` sessions) และรูปที่ 5.5–5.6 แสดง Confusion Matrix ของสองแบบจำลองหลักในระบบ Hybrid (Transformer และ DeepLog)
+
+| แบบจำลอง | F1-Score | Precision | Recall | PR-AUC | TN / FP / FN / TP | เวลา (ms/1k) |
+|----------------------|------:|-------:|------:|------:|------------------------:|----:|
+| **Transformer Encoder** | **99.04%** | **98.13%** | 99.96% | **99.97%** | 83,686 / **48** / 1 / 2,525 | 98 |
+| **Supervised LSTM** | 98.71% | 97.64% | 99.80% | 99.96% | 83,673 / 61 / 5 / 2,521 | 32 |
+| **Logistic Regression** | 98.02% | 96.12% | **100.00%** | 97.69% | 83,632 / 102 / **0** / 2,526 | **7** |
+| **DeepLog (+EOS, tau)** | 92.78% | 95.94% | 89.83% | 98.42% | 83,638 / 96 / 257 / 2,269 | 175 |
+| **Isolation Forest** | 63.69% | 64.74% | 62.67% | 73.36% | 82,872 / 862 / 943 / 1,583 | 9 |
+
+![Confusion Matrix ของ Transformer Encoder บน HDFS Test Set (หลุดรอดเพียง 1 เคส, แจ้งเตือนผิด 48 เคส)](../results/figures/10_transformer_confusion_matrix.png){ width=52% }
+
+![Confusion Matrix ของ DeepLog ฉบับปรับปรุง (+EOS + Probability Threshold) บน HDFS Test Set](../results/figures/08_confusion_matrix_deeplog_eos_prob.png){ width=56% }
+
+สำหรับชุดข้อมูลข้ามระบบ **BGL** (Chronological 70/15/15) ช่วง **Validation** (ระบบนิ่ง, unseen tokens 3.02%) **Transformer ทำ F1 ได้สูงถึง 98.07%** (LSTM 79.71%, DeepLog 75.08%) ขณะที่ช่วง **Test** ท้ายปี (พบ unseen tokens พุ่งเป็น 61.06%) ได้ผลดังตารางที่ 5.2
+
+| แบบจำลอง (BGL) | Val F1 | Test F1 | Prec. | Recall | PR-AUC | FN / FP |
 |----------------------|------:|-------:|------:|------:|------:|----------:|
 | **Transformer Encoder** | **98.07%** | **35.14%** | 96.27% | 21.49% | **33.34%** | 2,360 / 25 |
 | **Logistic Regression** | — | 34.67% | **97.39%** | 21.09% | 31.37% | 2,372 / **17** |
@@ -272,57 +231,111 @@ Evaluated on the primary **HDFS_v1** dataset (11,175,629 lines grouped into 575,
 | **DeepLog** (`no EOS`) | 75.08% | 21.84% | 12.32% | 96.37% | 12.20% | 109 / 20,621 |
 | **Isolation Forest** | — | 2.14% | 2.18% | 2.10% | 7.24% | 2,943 / 2,824 |
 
-![เส้นโค้ง Precision-Recall ของทั้ง 5 แบบจำลองบนชุดทดสอบอนาคตของ BGL ภายใต้ภาวะ Concept Drift](../results/figures/16_comparison_bgl_pr_curves.png){ width=84% }
+## 5.3 ตัวอย่างผลลัพธ์จริงจากระบบและเว็บแอป Streamlit
 
-![การเปรียบเทียบ F1-Score และ PR-AUC ข้ามระบบระหว่าง HDFS (ระบบเสถียร) และ BGL (ช่วงอนาคตที่มี Concept Drift 61%)](../results/figures/17_comparison_hdfs_vs_bgl.png){ width=94% }
+ตัวอย่างคำอธิบายการแจ้งเตือนอัตโนมัติ (`alert_explanation`) ที่ระบบสร้างขึ้นสำหรับนักวิเคราะห์ SOC:
 
-**การอภิปรายผลเชิงลึกบน BGL:**
-
-1. **การยืนยันความสามารถในการย้าย Pipeline ข้ามระบบ:** ในช่วงที่ระบบเสถียร (`Validation`, Drift 3.02%) **Transformer ทำค่า F1 ได้สูงถึง 98.07%** (LSTM 79.71%, DeepLog 75.08%) ยืนยันว่ากระบวนการ Drain3 + Sequence Classification ของ LogSentinel ไม่ได้จำกัดอยู่เพียงระบบ HDFS
-2. **พฤติกรรม 2 ขั้วภายใต้ภาวะ Concept Drift รุนแรง (Test Split, Drift 61.06%):**
-   - **กลุ่มความแม่นยำสูง (Transformer & Logistic Regression):** ไม่เกิดอาการตื่นตูมแจ้งเตือนผิดพลาดเมื่อพบข้อความเฟิร์มแวร์ปกติชนิดใหม่ (Transformer มี FP เพียง **25 เคส** จาก 32,604 หน้าต่างปกติ รักษา Precision ได้ **96.27%**) และในเคสที่ตรวจพบ (`W202272`) กลไก `[CLS]` Attention ยังสามารถชี้เป้าข้อผิดพลาดระดับฮาร์ดแวร์ได้แม่นยำที่บรรทัด #4 `E22: machine check status register: <HEX>` (Lift **16.8×**) และบรรทัด #9 `E26: tlb error` (Lift 2.4×) อย่างไรก็ตาม โมเดลพลาดความผิดปกติรูปแบบใหม่ที่ไม่เคยปรากฏในชุดฝึกสอน (Recall 21.49%)
-   - **กลุ่มเฝ้าระวังสูง (DeepLog & Supervised LSTM):** เนื่องจากโทเคนไม่คุ้นเคย (`<UNK>`) มีความน่าจะเป็นเข้าใกล้ศูนย์ในพฤติกรรมปกติของอดีต **DeepLog จึงสามารถดักจับความผิดปกติรูปแบบใหม่ในอนาคตได้สูงถึง 96.37%** (หลุดรอดเพียง 109 เคส) แต่ต้องแลกกับ False Alarms สูงถึง 20,621 ครั้งจากข้อความปกติของเฟิร์มแวร์ใหม่
-3. **นัยสำคัญต่อการออกแบบระบบ SOC:** ผลการทดลองนี้เป็นหลักฐานเชิงประจักษ์ว่าแบบจำลองคงที่เพียงตัวเดียวไม่สามารถรับมือระบบปฏิบัติการระยะยาวได้สมบูรณ์ การใช้งานจริงจึงควรออกแบบเป็น **Hybrid 2-Tier Triage** (ให้ Transformer ออก High-Confidence Alert ที่ความแม่นยำ >96% ควบคู่กับ DeepLog ทำหน้าที่เตือน Zero-day / Drift Watch) ร่วมกับการกำหนดรอบ **Re-baselining** หลังการอัปเดตระบบหรือแพตช์ซอฟต์แวร์ทุกครั้ง
-
-## 4.5 ผลการทดสอบเว็บแอปพลิเคชันต้นแบบ (`Streamlit`)
-
-การทดสอบระบบอัตโนมัติผ่านชุดทดสอบ `tests/test_app_backend.py` (ครอบคลุม End-to-End Parsing, การให้คะแนนโมเดลบนข้อมูลจริงของทั้ง HDFS และ BGL และการจำลองการสลับโปรไฟล์บนหน้าเว็บด้วย `streamlit.testing.v1.AppTest`) ผ่านครบทั้ง 3 กรณีทดสอบภายในเวลา **2.22 วินาที** โดยไม่พบข้อผิดพลาดหรือคำเตือนใดๆ
-
-จากการทดสอบกับชุดข้อมูลตัวอย่างจริงที่ดึงจาก Test Set (`app/samples/hdfs_mixed_demo.log` จำนวน 7 sessions: ปกติ 3, ผิดปกติ 4) พบว่าระบบในโหมด **Hybrid 2-Tier** จำแนกได้ถูกต้องครบ **100%** (F1 = 100%, TP = 4, FP = 0, FN = 0) โดยเฉพาะกรณีศึกษาสำคัญ `blk_10161372395851679` ซึ่งประกอบด้วยบรรทัดระดับ `INFO` เพียง 2 บรรทัดโดยไม่มีคำว่า `ERROR` หรือ `Exception` ปรากฏเลย (กฎ Regex ทั่วไปไม่สามารถตรวจจับได้) แต่ทั้ง Transformer และ DeepLog (ผ่านสัญญาณ `<EOS>` ที่มีความน่าจะเป็นต่ำกว่า $\tau$) สามารถแจ้งเตือนและไฮไลต์สาเหตุ *"Session จบลงกลางคันก่อนครบขั้นตอนปกติ"* ได้อย่างชัดเจน ส่วนบนชุดตัวอย่าง BGL (`bgl_mixed_demo.log`) ระบบแสดงให้เห็นการทำงานประสานกันชัดเจน โดย Transformer จับหน้าต่างฮาร์ดแวร์พัง `W202272` เป็นระดับวิกฤต ขณะที่ DeepLog ดักจับหน้าต่าง Drift รูปแบบใหม่ `W202856` ขึ้นเป็นระดับ Drift Watch ได้ทันที
+- **ตัวอย่างที่ 1 — HDFS Block Delete Error (`blk_6279226377833208445`):**
+  - Verdict: `CRITICAL (Confirmed)` | Transformer `P = 1.000` (th = 0.728) | DeepLog Surprise = `12.4`
+  - Top Attention Pointer: บรรทัด `#18 | Lift 7.4x | E33: Unexpected error trying to delete block <BLK>. BlockInfo not found in volumeMap.`
+- **ตัวอย่างที่ 2 — HDFS Silent Early Termination (`blk_10161372395851679`, ยาวเพียง 2 บรรทัด `INFO` ไร้คำว่า Error):**
+  - กฎ Regex ทั่วไปตรวจไม่พบเพราะไม่มีคำว่า `ERROR`/`Exception` แต่ในเว็บแอป Streamlit ทั้ง Transformer และ DeepLog (ผ่านสัญญาณ `<EOS>` ที่ $P < \tau$) แจ้งเตือนได้ทันทีพร้อมระบุ *"Session จบลงกลางคันก่อนครบขั้นตอนปกติ"*
+- **ตัวอย่างที่ 3 — BGL Hardware Fault (`W202272`):**
+  - Verdict: `HIGH` | Transformer `P = 1.000` (th = 0.733)
+  - Top Attention Pointer: บรรทัด `#4 | Lift 16.8x | E22: machine check status register: <HEX>` และ `#9 | Lift 2.4x | E26: tlb error`
+- **การทดสอบเว็บแอปอัตโนมัติ (`tests/test_app_backend.py`):** ผ่านครบ 3/3 (HDFS demo 7 sessions ได้ F1 = 100%, BGL demo 5 windows และ Headless Streamlit UI) ภายในเวลา **2.22 วินาที**
 
 ```{=openxml}
 <w:p><w:r><w:br w:type="page"/></w:r></w:p>
 ```
 
-# บทที่ 5 สรุปผล ข้อจำกัด และข้อเสนอแนะ
+# บทที่ 6 Evaluation
 
-## 5.1 สรุปผลการดำเนินงาน
+*(ผู้รับผิดชอบเขียนบทนี้: นิธิสิทธิ์ เสนาหาญ 1660701317 และ ภูวดล ผิวบางกูล 1660702067 — ส่วนเน้นพิเศษที่ 2)*
 
-โครงงาน **LogSentinel** บรรลุวัตถุประสงค์ครบถ้วนทุกประการดังนี้:
+## 6.1 การเลือก Metric และเหตุผล (ทำไมไม่ใช้ Accuracy)
 
-1. พัฒนาและประเมินแบบจำลอง Deep Learning ตรวจจับความผิดปกติระดับ Session บนชุดข้อมูล HDFS ได้สำเร็จ โดยมี **Transformer Encoder** ทำคะแนนสูงสุดที่ **F1-Score 99.04%** (Precision 98.13%, Recall 99.96%, PR-AUC 99.97%) เกินกว่าเป้าหมาย 80% ที่ตั้งไว้อย่างชัดเจน และปรับปรุง **DeepLog** แบบไม่ใช้ฉลากการโจมตีให้ทำคะแนนได้สูงถึง **92.78%**
-2. เปรียบเทียบแบบจำลองทั้ง 5 รูปแบบอย่างเป็นระบบทั้งด้านความแม่นยำ, ความเสี่ยงเชิง SOC (FN vs FP), ความเร็วในการประมวลผล, ความต้องการฉลาก และความสามารถในการอธิบายผล พร้อมพิสูจน์การย้าย Pipeline ข้ามระบบบนชุดข้อมูล BGL (Validation F1 = **98.07%** ช่วงระบบนิ่ง) และวิเคราะห์ผลกระทบของ **Concept Drift** บนชุดทดสอบตามลำดับเวลาจริง
-3. พัฒนาเว็บแอปพลิเคชันต้นแบบด้วย **Streamlit** ที่รวมโหมด **Hybrid 2-Tier (Transformer + DeepLog)** การแปลง Log ดิบด้วย Drain3 แบบ Read-Only และหน้าต่างสืบสวนเชิงลึกพร้อมไฮไลต์บรรทัด Log ต้องสงสัยได้ครบถ้วน
+เนื่องจากชุดข้อมูล HDFS มีความไม่สมดุลสูงมาก (Normal 97.07% vs Anomaly 2.93%) หากแบบจำลองทำนายว่าทุก Session เป็น Normal จะได้ Accuracy สูงถึง **97.07%** แต่ตรวจจับภัยคุกคามได้ 0% (**Accuracy Paradox**) โครงงานจึงประเมินผลด้วยตัวชี้วัดที่สะท้อนความเสี่ยงของศูนย์ SOC โดยตรง ได้แก่
 
-## 5.2 ข้อจำกัดของระบบในปัจจุบัน
+- **Recall (ความครบถ้วน):** สำคัญสูงสุดต่อความมั่นคง เพราะ False Negative (FN) 1 ครั้งหมายถึงเหตุผิดปกติหรือการบุกรุกหลุดรอดสายตา
+- **Precision (ความแม่นยำของการเตือน):** สำคัญต่อประสิทธิภาพทีม เพราะ False Positive (FP) จำนวนมากนำไปสู่ภาวะ Alert Fatigue
+- **F1-Score (ตัวชี้วัดหลัก):** ค่าเฉลี่ยฮาร์โมนิกที่ถ่วงสมดุลระหว่าง Precision และ Recall และเป็นมาตรฐานเปรียบเทียบกับงานวิจัย DeepLog/LogBERT
+- **PR-AUC:** วัดคุณภาพการจัดอันดับคะแนนความผิดปกติในทุกจุดตัดเกณฑ์โดยไม่อิง Threshold เดียว
 
-1. **การผูกติดกับพจนานุกรมเฉพาะระบบ (System-Specific Event IDs):** แบบจำลองเรียนรู้จากดัชนีรหัสเหตุการณ์ (`E1..En`) ที่ Drain3 สกัดจากระบบนั้นๆ จึงไม่สามารถนำไฟล์น้ำหนักของ HDFS ไปตรวจระบบอื่น เช่น Linux Syslog หรือ Windows Event Log โดยตรงได้ จำเป็นต้องฝึกสอนไฟล์น้ำหนักชุดใหม่สำหรับแต่ละระบบ
-2. **ความอ่อนไหวต่อ Concept Drift เมื่อระบบอัปเดต:** ดังที่พบในชุดทดสอบท้ายปีของ BGL เมื่อระบบมีการอัปเดตเฟิร์มแวร์จนเกิดรูปแบบ Log ใหม่จำนวนมาก แบบจำลองที่ไม่ได้อัปเดตจะเกิด Recall ลดลง (ฝั่ง Supervised) หรือเกิด False Alarms เพิ่มขึ้น (ฝั่ง Normal-only)
-3. **ขอบเขตการตีความของ Attention Weights:** น้ำหนัก Attention ของ Transformer ชี้ตำแหน่งเหตุการณ์ที่โมเดลให้ความสนใจ แต่ไม่ได้ยืนยันสาเหตุเชิงตรรกะ 100% นักวิเคราะห์ SOC ยังคงต้องใช้ร่วมกับบริบทของทั้ง Session และหลักฐานอื่นประกอบ
+## 6.2 การเปรียบเทียบกับ Baseline และ DeepLog Ablation Study
 
-## 5.3 แนวทางการนำไปใช้กับระบบใหม่และข้อเสนอแนะเพื่อการพัฒนาต่อยอด
+รูปที่ 6.1 และ 6.2 เปรียบเทียบทุกแบบจำลองบน HDFS Test Set ในมุมมองเส้นโค้ง Precision–Recall และจำนวนความผิดพลาดจริงในห้อง SOC
 
-1. **แนวทางการขยายสู่ระบบ Linux / Windows ในองค์กรจริง (2 ระยะ):**
-   - **ระยะที่ 1 (วันแรกที่ยังไม่มีประวัติการโจมตี):** เก็บ Log ภาวะปกติ 1–2 สัปดาห์ สร้าง Drain3 state สำหรับระบบนั้น (หรือใช้ `EventID` มาตรฐานของ Windows Event Log โดยตรง) แล้วฝึกสอน **DeepLog (Normal-only)** เพื่อเปิดเฝ้าระวังพฤติกรรมผิดแผกได้ตั้งแต่วันแรก
-   - **ระยะที่ 2 (เมื่อสะสมเคส Incident ที่ยืนยันแล้ว):** นำข้อมูลที่มีฉลากมาฝึกสอน **Transformer Encoder** เพิ่มเติมเป็นด่านตรวจความแม่นยำสูงพร้อม Attention Explainability และกำหนดรอบ **Periodic Re-baselining** หลังรอบการอัปเดตแพตช์ระบบทุกครั้งเพื่อควบคุม Concept Drift
-2. **การใช้ Semantic Log Embeddings เพื่อลดการฝึกสอนซ้ำข้ามระบบ:** ในอนาคตสามารถแทนที่ดัชนี `E1..En` ด้วยเวกเตอร์ความหมายจาก Pre-trained Language Model (เช่น BERT, RoBERTa หรือ LLM ขนาดเล็ก) เพื่ออ่านความหมายภาษาอังกฤษของข้อความแม่แบบโดยตรง (เช่น คำว่า `failed`, `denied`, `panic`, `unauthorized`) ซึ่งช่วยให้แบบจำลองเข้าใจเหตุการณ์ใหม่ (`<UNK>`) และถ่ายทอดความรู้ข้ามระบบได้ดีขึ้น
-3. **การต่อยอดสู่ระดับ Production:** เนื่องจากโครงงานแยกส่วนหลังบ้านไว้ในแพ็กเกจ `src/` อิสระจาก Streamlit แล้ว ในอนาคตสามารถนำ `src/` ไปครอบด้วย **FastAPI** และเชื่อมต่อรับ-ส่งเหตุการณ์แบบสตรีมมิง (เช่น Kafka) เข้าสู่ระบบ SIEM จริงขององค์กรอย่าง Wazuh, Elastic SIEM หรือ Splunk ได้ทันที
+![เส้นโค้ง Precision-Recall ของทั้ง 5 แบบจำลองบน HDFS Test Set (ซ้าย: เต็มกราฟ, ขวา: ขยายช่วง Recall 0.85–1.00)](../results/figures/14_comparison_pr_curves.png){ width=94% }
+
+![การเปรียบเทียบจำนวนเหตุผิดปกติที่หลุดรอด (FN) และแจ้งเตือนผิดพลาด (FP) ในมุมมอง SOC บน HDFS Test Set](../results/figures/15_comparison_soc_errors.png){ width=94% }
+
+- **เทียบ Deep Learning กับ Baseline (Logistic Regression & Isolation Forest):** แม้ Logistic Regression จะเป็น Baseline ที่แข็งแรงมากบน HDFS (F1 98.02%, 0 FN) แต่สร้าง False Alarm ถึง **102 เคส** ขณะที่ **Transformer Encoder** ลด False Alarm ลงมากกว่าครึ่งเหลือเพียง **48 เคส** (FN เพียง 1) และรักษา Precision สูงกว่าทุกโมเดลในช่วง Recall > 0.98 (รูปที่ 6.1 ขวา) พร้อมให้คำอธิบายรายบรรทัด ในกลุ่มไม่ใช้ฉลาก **DeepLog (92.78%)** ทิ้งห่าง **Isolation Forest (63.69%)** อย่างขาดลอย (+29.09% F1)
+- **DeepLog Ablation Study (วิเคราะห์สาเหตุที่คะแนนพุ่งจาก 67.93% → 92.78%):** การเพิ่มข้อมูลฝึกสอนอย่างเดียวในวิธี Top-$k$ เดิมไม่ช่วยให้คะแนนดีขึ้น (`68.69%` → `67.93%`) แต่เมื่อแยกทดสอบทีละองค์ประกอบบนชุดควบคุม (25,000 sessions × 5 epochs บน CPU) พบว่า (1) เปลี่ยนจาก Top-$k$ เป็น Probability Threshold อย่างเดียวได้ **81.68%**, (2) เพิ่มโทเคน `<EOS>` อย่างเดียวได้ **83.87%**, (3) ใช้ทั้งคู่ร่วมกันได้ **91.34%** และเมื่อฝึกเต็ม 390,755 normal sessions บน A100 ได้ **92.78%** ยืนยันว่าการแก้กฎการตัดสิน 2 จุดคือปัจจัยชี้ขาด
+
+## 6.3 การประเมินข้ามระบบบน BGL และผลกระทบของ Concept Drift
+
+![เส้นโค้ง Precision-Recall ของทั้ง 5 แบบจำลองบนชุดทดสอบอนาคต BGL ภายใต้ภาวะ Concept Drift](../results/figures/16_comparison_bgl_pr_curves.png){ width=80% }
+
+![การเปรียบเทียบ F1-Score และ PR-AUC ข้ามระบบระหว่าง HDFS (ระบบนิ่ง) และ BGL (อนาคตที่มี Concept Drift 61%)](../results/figures/17_comparison_hdfs_vs_bgl.png){ width=94% }
+
+การแบ่งข้อมูลแบบเรียงตามเวลาจริงบน BGL เผยให้เห็นสองความจริงสำคัญ (รูปที่ 6.3–6.4):
+1. **เมื่อระบบเสถียร (`Val`, unseen tokens 3.02%):** Pipeline เดิมทำ F1 ได้ถึง **98.07%** (Transformer) ยืนยันความสามารถข้ามระบบ
+2. **เมื่อระบบอัปเดตเฟิร์มแวร์ (`Test`, unseen tokens พุ่งเป็น 61.06%):** โมเดลแยกพฤติกรรมออกเป็น 2 ขั้ว คือ **Transformer & LR** รักษา Precision ได้ **96.27%–97.39%** (แทบไม่แจ้งเตือนมั่วแม้เจอ Log เฟิร์มแวร์ใหม่) แต่พลาดความผิดปกติชนิดใหม่ (Recall ~21%) ส่วน **DeepLog & LSTM** ดักจับความผิดปกติใหม่ได้สูงถึง **96.37%–98.20%** แต่เกิด False Alarms ~20,000 ครั้งจากข้อความเฟิร์มแวร์ปกติชนิดใหม่
+
+## 6.4 การวิเคราะห์ตัวอย่างที่ทายผิดอย่างละเอียด (Error Analysis)
+
+การเจาะลึกเคสที่แบบจำลองตัดสินผิดพลาดช่วยให้เข้าใจจุดแข็งและจุดอ่อนเชิงลึกของระบบ ดังแสดงในรูปที่ 6.5–6.7
+
+![Post-Incident Review: แผนที่ความร้อน `[CLS]` Attention ของ Transformer ใน 4 กรณีศึกษา (TP, FN, FP, TN) บน HDFS](../results/figures/11_transformer_attention_examples.png){ width=92% }
+
+![ค่าเฉลี่ย Attention Lift แยกตามประเภทเหตุการณ์ระหว่าง Session ปกติ (สีน้ำเงิน) และผิดปกติ (สีแดง) บน HDFS](../results/figures/12_transformer_attention_by_event.png){ width=92% }
+
+![ความเชี่ยวชาญแยกตาม 4 Attention Heads ของ Transformer ในชั้นสุดท้ายสำหรับเคส True Positive](../results/figures/13_transformer_attention_heads.png){ width=88% }
+
+| กรณีความผิดพลาด | จำนวน / โมเดล | รายละเอียดตัวอย่างจริงและสาเหตุเชิงลึก | บทเรียนสำหรับ SOC |
+|---|---|---|---|
+| **False Negative (หลุดรอดเพียง 1 เคส)** | 1 / 2,526 (Transformer HDFS) | Session ยาว 43 เหตุการณ์ที่มีการโอนย้ายบล็อกซ้ำหลายรอบ โมเดลให้คะแนน **0.649** (เกือบถึงเกณฑ์ 0.728) โดยเพ่งเล็งที่ `E8: Starting thread to transfer block` (Lift 7.9x) และ `E7` | รูปแบบที่เกิดน้อยมากและไม่มี Error Event เด่นชัดจะมีคะแนนใกล้เส้นแบ่งเกณฑ์ หาก SOC ต้องการจับ 100% สามารถลด Threshold ลงเล็กน้อยได้ (แลกกับ FP เพิ่มขึ้นเล็กน้อย) |
+| **False Positive (แจ้งเตือนผิด)** | 48 / 83,734 (Transformer HDFS) | ตัวอย่างคะแนน **1.000** มีเหตุการณ์ `E32: added to invalidSet` ซ้ำ 3 ครั้ง ตามด้วย `E35` (exception while serving) ซึ่งเป็นรูปแบบที่เหมือน Anomaly มากจนน่าสงสัยว่าเป็นความกำกวมของฉลาก (Label Noise) | การแสดง `[CLS]` Attention ช่วยให้ Analyst ตัดสินใจปิดเคสหรือยืนยันความเสี่ยงได้อย่างรวดเร็ว และจากรูปที่ 6.6 พบว่า `E34`/`E33` ปรากฏใน Normal บ้าง จึงต้องใช้ Attention เป็น **เบาะแส** ไม่ใช่ข้อพิสูจน์เด็ดขาด |
+| **DeepLog False Negatives** | 257 / 2,526 (DeepLog HDFS) | เกิดใน Session ที่เหตุการณ์ผิดปกติแต่ละก้าวยังมีความน่าจะเป็นสูงกว่าเกณฑ์ $\tau = 1.88 \times 10^{-4}$ แต่ความผิดปกติอยู่ที่โครงสร้างภาพรวมทั้ง Session | DeepLog เก่งด้านจับ "ก้าวที่ผิดคาด" และ "การจบก่อนกำหนด" จึงควรใช้คู่กับ Transformer ที่มองภาพรวมทั้ง Session |
+| **BGL Drift Errors (FN vs FP)** | 2,360 FN (Transformer) vs 20,621 FP (DeepLog) | ข้อความเฟิร์มแวร์ใหม่ `<UNK>` ปรากฏใน 63.47% ของ Normal windows (≈ 20,693 หน้าต่าง) และ 82.27% ของ Anomaly windows ทำให้ Transformer พลาดท่าพังใหม่ ขณะที่ DeepLog แจ้งเตือนหน้าต่างปกติที่มี `<UNK>` แทบทั้งหมด | พิสูจน์ว่าไม่มีโมเดลคงที่ตัวใดรอดจาก Concept Drift ได้ 100% ต้องใช้ **Hybrid 2-Tier** แยก Alert ความมั่นใจสูงออกจาก Drift Watch และทำ **Re-baselining** หลังอัปเดตระบบ |
+
+## 6.5 ข้อจำกัดที่ค้นพบจากการประเมินผล
+
+1. **การยึดติดกับพจนานุกรม Event ID เฉพาะระบบ:** โมเดลเรียนรู้ดัชนี `E1..En` ของแต่ละระบบ จึงนำไฟล์น้ำหนักข้ามไปยังระบบปฏิบัติการใหม่ (เช่น Linux หรือ Windows) โดยไม่ฝึกสอนใหม่ไม่ได้
+2. **ความอ่อนไหวต่อ Concept Drift ระยะยาว:** การอัปเดตซอฟต์แวร์หรือเฟิร์มแวร์ที่สร้าง Log รูปแบบใหม่จำนวนมากจะลดความแม่นยำลงหากไม่ฝึกปรับฐานความรู้ใหม่ตามรอบ
+3. **ข้อจำกัดการตีความ Attention:** น้ำหนัก Attention แสดงตำแหน่งที่โมเดลให้ความสนใจ แต่ไม่ได้ยืนยันเหตุและผลเชิงตรรกะโดยสมบูรณ์
 
 ```{=openxml}
 <w:p><w:r><w:br w:type="page"/></w:r></w:p>
 ```
 
-# เอกสารอ้างอิง
+# บทที่ 7 Conclusion
+
+*(ผู้รับผิดชอบเขียนบทนี้: ภูวดล ผิวบางกูล 1660702067)*
+
+## 7.1 สรุปผลการดำเนินงาน
+
+โครงงาน **LogSentinel** บรรลุวัตถุประสงค์ทุกข้ออย่างครบถ้วน โดยพัฒนาและเปรียบเทียบ 5 แบบจำลองบนชุดข้อมูล HDFS และ BGL พร้อมสร้างเว็บแอปต้นแบบสำหรับ SOC ที่ผ่านการทดสอบอัตโนมัติสมบูรณ์:
+
+- **เป้าหมายหลัก (F1 >= 80% บน HDFS):** **Transformer Encoder** ทำได้สูงถึง **99.04% F1** (PR-AUC 99.97%, หลุดรอดเพียง 1 เคส, แจ้งเตือนผิดเพียง 48 เคส จาก 86,260 sessions) พร้อมชี้บรรทัดต้นตอด้วย `[CLS]` Attention
+- **การตรวจจับแบบไม่ใช้ฉลากการโจมตี:** การปรับปรุง **DeepLog** ด้วย `<EOS>` และ Probability Threshold ยกระดับ F1 จาก 67.93% เป็น **92.78%**
+- **การทดสอบข้ามระบบบน BGL:** ยืนยันว่า Pipeline ย้ายข้ามระบบได้จริงในช่วงเสถียร (**98.07% Val F1**) และชี้ให้เห็นความจำเป็นของ **Hybrid 2-Tier Triage + Periodic Re-baselining** เมื่อเกิด Concept Drift
+- **เว็บแอปต้นแบบ (`app/app.py`):** ใช้งานได้จริงด้วย Streamlit รองรับทั้ง HDFS และ BGL, การอัปโหลด `.log`/`.csv`, การปรับ Threshold สด และหน้าต่างสืบสวนรายบรรทัด
+
+## 7.2 แนวทางพัฒนาต่อในอนาคต (Future Work)
+
+1. **การขยายสู่ระบบ Linux Syslog และ Windows Event Log ในองค์กรจริง (2 ระยะ):**
+   - *ระยะที่ 1 (วันแรกที่ไม่มีฉลากการโจมตี):* เก็บ Log ภาวะปกติ 1–2 สัปดาห์ รัน Drain3 (หรือใช้ `EventID` ของ Windows โดยตรง) แล้วฝึก **DeepLog** เปิดเฝ้าระวังทันที
+   - *ระยะที่ 2 (เมื่อสะสม Incident ที่มีเฉลย):* ฝึก **Transformer Encoder** เสริมเป็นด่านความแม่นยำสูง พร้อมทำ **Periodic Re-baselining** หลังรอบอัปเดตแพตช์ทุกครั้ง
+2. **Semantic Log Embeddings (BERT / LLM):** เปลี่ยนจากการแทน Event ด้วยดัชนี `E1..En` เป็นเวกเตอร์ความหมายจากโมเดลภาษาที่อ่านข้อความแม่แบบโดยตรง (เช่น `failed`, `denied`, `panic`) เพื่อลดผลกระทบของ `<UNK>` และถ่ายทอดความรู้ข้ามระบบแบบ Zero-shot / Few-shot
+3. **การเชื่อมต่อระดับ Production:** นำแพ็กเกจหลังบ้าน `src/` ที่แยกอิสระไว้แล้วไปครอบด้วย **FastAPI** และระบบสตรีมมิง (เช่น Kafka) เพื่อส่งแจ้งเตือนเข้าสู่ SIEM จริงขององค์กร (Wazuh, Elastic SIEM หรือ Splunk)
+
+```{=openxml}
+<w:p><w:r><w:br w:type="page"/></w:r></w:p>
+```
+
+# อ้างอิง (References)
 
 1. Du, M., Li, F., Zheng, G., & Srikumar, V. (2017). DeepLog: Anomaly Detection and Diagnosis from System Logs through Deep Learning. *Proceedings of the 2017 ACM SIGSAC Conference on Computer and Communications Security (ACM CCS 2017)*, 1285–1298. https://doi.org/10.1145/3133956.3134015
 2. Zhu, J., He, S., He, P., Liu, J., & Lyu, M. R. (2023). Loghub: A Large Collection of System Log Datasets for AI-driven Log Analytics. *IEEE International Symposium on Software Reliability Engineering (ISSRE 2023)*. https://arxiv.org/abs/2008.06448
@@ -338,42 +351,28 @@ Evaluated on the primary **HDFS_v1** dataset (11,175,629 lines grouped into 575,
 <w:p><w:r><w:br w:type="page"/></w:r></w:p>
 ```
 
-# ภาคผนวก
+# ภาคผนวก: Contribution และคู่มือการใช้งานระบบ
 
-## ภาคผนวก ก: คู่มือการติดตั้งและใช้งานเว็บแอปพลิเคชัน LogSentinel
+## ตารางหน้าที่ของสมาชิก (Contribution)
 
-### ขั้นตอนการติดตั้งและเปิดใช้งาน
+| ชื่อ-สกุล | รหัสนักศึกษา | บทที่รับผิดชอบเขียน | ส่วนที่นำเสนอในคลิป |
+|--------------------|------------------|-------------------|-----------------------------------|
+| ธนกร จำนงประโคน | 1660701168 | บทที่ 1, บทที่ 2 | Introduction / Guide, Problem |
+| ศิวกร สุภาวงค์ | 1660700251 | บทที่ 3, บทที่ 4 | Solution, Method & Model Architecture (เน้นพิเศษ #1) |
+| นิธิสิทธิ์ เสนาหาญ | 1660701317 | บทที่ 5, บทที่ 6 (ส่วน 6.1–6.3) | Result & Evaluation — Metrics, Baseline, BGL (เน้นพิเศษ #2) |
+| ภูวดล ผิวบางกูล | 1660702067 | บทที่ 6 (ส่วน 6.4–6.5), บทที่ 7 | Error Analysis, Limitations, Live Demo & Conclusion |
+
+## คู่มือการติดตั้งและเปิดใช้งานเว็บแอป LogSentinel
+
 ```bash
 # 1. ติดตั้งไลบรารีที่จำเป็น
 pip install -r requirements.txt
 
-# 2. รันชุดทดสอบอัตโนมัติ (ตรวจสอบทั้ง HDFS, BGL และหน้าเว็บ Streamlit)
+# 2. รันชุดทดสอบอัตโนมัติครบระบบ (HDFS, BGL และ Headless Streamlit UI)
 python3 tests/test_app_backend.py
 
-# 3. เปิดหน้าเว็บ SOC Dashboard (เข้าถึงที่ http://localhost:8501)
+# 3. เปิดหน้าเว็บ SOC Dashboard ที่ http://localhost:8501
 streamlit run app/app.py
 ```
 
-### คู่มือการใช้งานสำหรับนักวิเคราะห์ SOC
-1. **เลือกโปรไฟล์ระบบ (Sidebar ซ้ายบน):** สลับระหว่าง `HDFS (Block Session)` และ `BGL (20-Line Window)` ได้ทันทีโดยระบบจะโหลดไฟล์ `drain3_*.bin` และไฟล์น้ำหนัก `.pt` ที่ตรงกันให้อัตโนมัติ
-2. **เลือกโหมดการตรวจจับ:** แนะนำ **`Hybrid 2-Tier (Transformer + DeepLog)`** สำหรับงานเฝ้าระวังจริง หรือเลือกโหมดเดี่ยว (`Transformer Only`, `DeepLog Only`, `Supervised LSTM Only`) เพื่อเปรียบเทียบผล
-3. **นำเข้าข้อมูล Log:** เลือกได้ 3 ช่องทาง ได้แก่ กดปุ่มโหลด **ชุดตัวอย่างจริง (1-Click Demo)**, **อัปโหลดไฟล์ `.log` / `.csv`**, หรือ **วางข้อความ Log ดิบ**
-4. **การคัดกรองและสืบสวน:** ตรวจสอบตาราง Alert Queue (กรองดูเฉพาะ Alert และส่งออก `.csv` ได้) จากนั้นคลิกเลือก Session ในหน้าต่าง **Explainable Incident Inspector** เพื่อดูไฮไลต์สีบรรทัด Log, กราฟ Attention Lift (และ 4 Heads) และตารางเปรียบเทียบ Top-3 เหตุการณ์ที่ DeepLog คาดการณ์ไว้
-
-## ภาคผนวก ข: โครงสร้างคลังโค้ด (Repository Structure)
-
-```text
-LAD_CS461_427A/
-├── app/                      # เว็บแอป Streamlit SOC Dashboard
-│   ├── app.py                #   หน้าเว็บหลัก (Hybrid 2-Tier, HDFS & BGL)
-│   ├── components/visuals.py #   กราฟ Matplotlib แบบ Thread-safe และตัวไฮไลต์ HTML
-│   └── samples/              #   ไฟล์ Log ตัวอย่างจริงจาก Test Set สำหรับสาธิต
-├── src/                      # แพ็กเกจ Python หลังบ้าน (แยกอิสระจาก UI)
-│   ├── data/log_parser.py    #   Drain3 Parser แบบ Read-Only รองรับ .log และ .csv
-│   └── models/               #   networks.py, loaders.py, explainer.py
-├── notebooks/                # สมุดบันทึกการทดลองครบทุกขั้นตอน (01_eda -> 06_comparison)
-├── tests/                    # ชุดทดสอบอัตโนมัติ (test_app_backend.py)
-├── results/                  # ไฟล์ Metrics (.json/.csv) และรูปกราฟ 01..17 (.png)
-├── checkpoints/              # ไฟล์น้ำหนักโมเดล (.pt) และ Drain3 (.bin)
-└── docs/                     # แบบฟอร์มเสนอหัวข้อ, รายงานฉบับสมบูรณ์, สไลด์ และสคริปต์
-```
+- **โครงสร้างคลังโค้ด GitHub:** `app/` (Streamlit SOC Dashboard + `samples/*.log`), `src/data/log_parser.py` (Read-Only Drain3), `src/models/` (`networks.py`, `loaders.py`, `explainer.py`), `notebooks/01_eda.ipynb` → `06_comparison.ipynb`, `tests/test_app_backend.py`, `results/` (`metrics/*.json`, `comparison_*.csv`, `figures/01..17_*.png`) และ `docs/`
