@@ -1,0 +1,22 @@
+{
+  "model": "Logistic Regression",
+  "dataset": "BGL",
+  "window_lines": 20,
+  "split": "chronological_70_15_15",
+  "f1_score": 0.3467,
+  "precision": 0.9739,
+  "recall": 0.2109,
+  "pr_auc": 0.3137,
+  "threshold": 0.96,
+  "confusion_matrix": [
+    [
+      32587,
+      17
+    ],
+    [
+      2372,
+      634
+    ]
+  ],
+  "seed": 42
+}

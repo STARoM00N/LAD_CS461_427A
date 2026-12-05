@@ -1,0 +1,1 @@
+"""LogSentinel Streamlit application package."""
